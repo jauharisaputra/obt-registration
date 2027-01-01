@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tim OBT • Bahasa Melayu Sambas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#163537;font:15px/1.45 system-ui,sans-serif}main,nav{width:min(1020px,92%);margin:auto}header{background:#fff;border-bottom:1px solid #dee7e4}nav,section,footer,.row,.bar,button,.logo,h2{display:flex;align-items:center;gap:12px}nav,section,footer,.bar{justify-content:space-between}nav{padding:15px 0}.logo{font-weight:750}.logo svg{background:#075e55;border-radius:12px;padding:8px;width:42px;height:42px;color:white}svg{width:19px;height:19px;flex:none}button,input,select{font:inherit;border:1px solid #cedbd8;border-radius:10px;background:white;padding:11px 16px;color:inherit;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:650;justify-content:center;gap:7px}button:hover{filter:brightness(.95)}.primary{background:#07665b;color:white;border-color:transparent}.bar{gap:8px}section{padding:32px 0 24px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font: bold clamp(31px,4vw,45px)/1.15 Georgia,serif;letter-spacing:-1.4px;margin-top:6px}small,.label{font-size:11px;font-weight:750;letter-spacing:1.6px;color:#167360;text-transform:uppercase}.stats{display:flex;gap:20px}.stats div{font-size:13px;color:#506666}.stats div+div{border-left:1px solid #cbdad7;padding-left:20px}.stats b{display:block;font-size:27px;color:#134743}.stats div:last-child b{color:#ad5a08}
+#top,#teams{display:grid;gap:20px;grid-template-columns:1fr 1fr;position:relative}article,.lead{border-radius:17px;border:1px solid #dce6e3;background:white;box-shadow:0 4px 10px #103a3205;overflow:hidden;min-width:0}.lead{background:#104941;color:white;display:flex;flex-direction:column;justify-content:center;position:relative;isolation:isolate}.lead:after{content:'';position:absolute;width:230px;height:230px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 8px,#ffffff18 9px 10px);right:-80px;bottom:-90px;z-index:-1}.lead .row{padding:26px}.lead .name{font-size:25px}.lead .role,.lead .note{color:#b1ede0}.lead .avatar{background:#ffffff1f;color:#fff;width:60px;height:60px;font-size:20px}.row{padding:14px 0;margin:0 21px;overflow-wrap:anywhere}.row+.row{border-top:1px solid #e4ece9}.avatar{display:grid;place-items:center;border-radius:50%;width:43px;height:43px;flex:none;font-size:14px;font-weight:750;color:var(--ink,#13675a);background:var(--tint,#def3eb)}.name{font-size:17px;font-weight:700}.role,.note,footer{color:#536c6a;font-size:13px}.note{color:#866014;font-size:12px}.row button{margin-left:auto}.vacant{color:#95520c}.vacant .avatar{border:1px dashed;background:#fff6dd;color:#95520c}.vacant button{color:#854707;border-color:#eed7ad;background:#fffaed}
+h2{font-size:18px;background:var(--ink,#08695a);color:white;padding:13px 22px;justify-content:space-between;overflow-wrap:anywhere}h2 span{font-size:12px;font-weight:500;white-space:nowrap}#teams article:nth-child(even){--ink:#265d91;--tint:#e6f0fb}.bridge{text-align:center;padding:18px 0 25px;background:linear-gradient(#90aca6,#90aca6) center top/2px 28px no-repeat;position:relative}.bridge span{display:inline-block;padding:6px 18px;border:1px solid #c6d9d4;border-radius:30px;background:#e8f0ee;font-weight:650;font-size:13px}.bridge:after{content:'';position:absolute;bottom:0;left:calc(25% - 6px);right:calc(25% - 6px);height:13px;border:2px solid #90aca6;border-bottom:none;border-radius:10px 10px 0 0}.bridge:before{content:'';position:absolute;height:10px;background:#90aca6;width:2px;bottom:15px;left:calc(50% - 1px)}.other:after{display:none}.other:before{height:25px;bottom:0}
+footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padding:5px;color:#15695d}dialog{border:none;border-radius:18px;padding:26px;width:min(420px,94%);color:inherit}dialog::backdrop{background:#06272499}h3{font-size:23px}label,dialog p{display:block;margin:16px 0}input,select{display:block;width:100%;margin-top:5px}dialog p{font-size:14px;color:#516767}a{color:#15695d}details{font-size:13px;padding-bottom:30px}summary{cursor:pointer}details p{margin-top:8px}
+@media(max-width:720px){#top,#teams{grid-template-columns:1fr;gap:12px}.bridge:after{display:none}.bridge:before{height:25px;bottom:0}.logo{font-size:13px;max-width:145px;gap:7px}.bar button{padding:10px}.print span{display:none}section{padding:24px 0;gap:18px}.stats{width:100%;justify-content:space-between;gap:6px}.stats div{font-size:12px}.stats div+div{padding-left:10px}.row{margin:0 14px;gap:9px}.lead .row{padding:20px 0}.lead .name{font-size:22px}.vacant button{padding:9px}.name{font-size:16px}nav{gap:5px}}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact;background:white}.bar,button,details{display:none}#top,#teams{grid-template-columns:1fr 1fr}article,.lead{break-inside:avoid}main,nav{width:100%}section{padding:12px 0}.row{margin:0 10px}.lead .row{padding:12px}}
+</style>
+<header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
+<div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
+<main><section><div><small>Tim inti penerjemah lokal</small><h1>OBT Melayu Sambas</h1></div><div id="stats" class="stats"></div></section>
+<div id="chart"></div>
+<footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button></div></footer>
+<details><summary>Panduan peran dan pengelolaan</summary><p>Exegete mendampingi penerjemah dalam memahami teks. MTT (Mother Tongue Translator) menerjemahkan ke bahasa ibu. Back Translator menerjemahkan kembali hasil terjemahan untuk diperiksa.</p><p>Koordinator dapat <a id="manage" target="_blank" rel="noopener">mengelola bagan</a>. Isi nama untuk menempati posisi atau kosongkan nama dan keterangan jika anggota keluar. Tambahkan baris untuk posisi baru. Nama yang sama dihitung satu orang. Seluruh isi sumber data bersifat publik.</p></details></main>
+<dialog id="modal" aria-labelledby="title"><form id="request"><h3 id="title"></h3><label>Nama lengkap<input required maxlength="80" pattern=".*\S.*" id="person" autocomplete="name"></label><label id="choice">Posisi yang diminati<select id="position"></select></label><p>Pilih kontak koordinator di WhatsApp, lalu kirim pesan. Bagan berubah setelah koordinator memperbarui data.</p><div class="bar"><button type="button" onclick="modal.close()">Batal</button><button class="primary">Buka WhatsApp ↗</button></div></form></dialog>
+<script>
+const base='https://docs.google.com/spreadsheets/d/1d-n4jpmkw4ZlMyUSQtF6NeA7hdZKxeptaGVxI42b04w/';
+const $=id=>document.getElementById(id);
+$('manage').href=base+'edit';
+let openings=[],leaving=false,last='',busy=false;
+function el(tag,cls='',value=''){
+ const node=document.createElement(tag);node.className=cls;node.textContent=value;return node
+}
+function draw(data){
+ const filled=new Set(),groups=new Map(),lead=el('div','lead'),support=el('article');
+ openings=[];
+ for(const [team,role,name,note] of data){
+  if(!team||!role)continue;
+  const row=el('div','row'+(name?'':' vacant'));
+  const initials=name?name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'+';
+  const info=el('div');
+  info.append(el('div','role',role==='Exegete'?'Exegete · Pendamping':role==='MTT'?'MTT · Penerjemah bahasa ibu':role),el('div','name',name||'Posisi kosong'));
+  if(name&&note)info.append(el('div','note',note));
+  row.append(el('div','avatar',initials),info);
+  if(name)filled.add(name.toLowerCase().replace(/\s+/g,' '));
+  else{
+   const pos=team+' — '+role,action=el('button','','Daftar');
+   openings.push(pos);action.onclick=()=>openForm(pos);row.append(action)
+  }
+  if(team.toLowerCase()==='koordinasi'){
+   (/^koordinator/i.test(role)?lead:support).append(row)
+  }else{
+   if(!groups.has(team))groups.set(team,[]);
+   groups.get(team).push(row)
+  }
+ }
+ const top=el('div'),teams=el('div'),chart=$('chart');top.id='top';teams.id='teams';chart.replaceChildren();
+ for(const part of [lead,support])if(part.childElementCount)top.append(part);
+ if(top.childElementCount===1)top.style.gridTemplateColumns='1fr';
+ if(top.childElementCount)chart.append(top);
+ if(groups.size){
+  const bridge=el('div',groups.size===2?'bridge':'bridge other');bridge.append(el('span','','Tim penerjemah lokal'));chart.append(bridge,teams);
+  if(groups.size===1)teams.style.gridTemplateColumns='1fr';
+  for(const [key,rows] of groups){
+   const card=el('article'),header=el('h2','',key);
+   header.append(el('span','',rows.filter(r=>!r.classList.contains('vacant')).length+' / '+rows.length+' posisi terisi'));
+   card.append(header,...rows);teams.append(card)
+  }
+ }
+ if(!chart.childElementCount)chart.textContent='Belum ada posisi yang tercatat.';
+ $('stats').replaceChildren(...[[filled.size,'Anggota aktif'],[filled.size+openings.length,'Kebutuhan orang'],[openings.length,'Posisi kosong']].map(([n,t])=>{const d=el('div');d.append(el('b','',n),t);return d}))
+}
+function openForm(pos,exit=false){
+ leaving=exit;$('request').reset();$('title').textContent=exit?'Ajukan keluar':'Gabung tim OBT';
+ $('choice').hidden=exit;$('choice').style.display=exit?'none':'block';
+ $('position').replaceChildren(...[...new Set(openings),'Diskusikan dengan koordinator'].map(p=>new Option(p,p)));
+ if(pos)$('position').value=pos;
+ $('modal').showModal()
+}
+$('request').onsubmit=e=>{
+ e.preventDefault();
+ const message='Salam, saya '+$('person').value.trim()+'. Saya ingin '+(leaving?'mengajukan pengunduran diri dari tim OBT Melayu Sambas.':'bergabung dengan tim OBT Melayu Sambas. Pilihan posisi saya: '+$('position').value+'.')+' Mohon arahan selanjutnya. Terima kasih.';
+ window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')
+};
+async function refresh(){
+ if(busy)return;busy=true;
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+ try{
+  const response=await fetch(base+'gviz/tq?gid=1742363833&headers=1&range=A1:D&tqx=out:json&t='+Date.now(),{signal:ctl.signal,cache:'no-store',credentials:'omit'});
+  const raw=await response.text();
+  const table=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1)).table;
+  if(!response.ok||table.cols[0].label!=='Bagian')throw Error();
+  const rows=table.rows.map(r=>[0,1,2,3].map(i=>String(r.c[i]?.v??'').trim()));
+  const serial=JSON.stringify(rows);
+  if(serial!==last){draw(rows);last=serial}
+  $('sync').textContent='Tersinkron • '+new Date().toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB';
+ }catch{
+  $('sync').textContent=last?'Gagal memperbarui. Bagan terakhir masih ditampilkan.':'Data belum termuat. Coba Perbarui atau buka sumber data.';
+  if(!last){const link=el('a','','Lihat daftar tim di Google Sheets');link.href=base+'edit';$('chart').replaceChildren(link)}
+ }finally{clearTimeout(timer);busy=false}
+}
+refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+</script></html>
