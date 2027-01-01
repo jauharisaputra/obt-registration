@@ -18,7 +18,7 @@ footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padd
 #notice:empty{display:none}#info{white-space:pre-line;overflow-wrap:anywhere}#decision button{overflow-wrap:anywhere}
 #login button{width:100%}#pass{font-size:16px}footer .bar{flex-wrap:wrap}
 @media print{dialog{display:none!important}}
-#changeCode{margin-top:14px;background:#edf6f3;color:#075c52}
+#changeCode{display:flex;width:100%;margin:14px 0;background:#075c52;color:white;font-size:16px;padding:13px}
 #codeForm input{font-size:16px}#codeForm p{margin:10px 0;font-size:13px}
 #codeStatus{font-weight:600;color:#99381b}#codeDialog{padding:20px}
 #codeForm label{margin:12px 0 4px}#codeForm .bar{margin-top:16px;flex-wrap:wrap}
@@ -41,13 +41,14 @@ footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padd
  <div class="bar"><small>OBT Melayu Sambas</small><button id="signout">Tutup</button></div>
  <h3 id="panelTitle">Panel koordinator</h3>
  <form id="login">
+  <p id="changeHint" hidden>Masuk dengan kode saat ini untuk membuka formulir Ganti Kode Akses.</p>
   <label>Kode akses<input id="pass" type="password" autocomplete="current-password" required maxlength="128" placeholder="Masukkan kode akses" autocapitalize="off" spellcheck="false"></label>
   <button class="primary" type="submit">Masuk</button>
  </form>
  <p role="status" id="notice"></p>
  <div id="dashboard" hidden>
-  <div class="bar"><span>Sesi berlaku 20 menit</span><button id="reloadAdmin">↻ Muat ulang</button></div>
   <button id="changeCode" type="button">Ganti Kode Akses</button>
+  <div class="bar"><span>Sesi berlaku 20 menit</span><button id="reloadAdmin">↻ Muat ulang</button></div>
   <h4 id="waiting"></h4><div id="requests"></div>
   <h4 id="active"></h4><div id="roster"></div>
  </div>
@@ -245,13 +246,25 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
   if(panel.open)return;
   clear();panel.showModal();$('pass').focus()
  }
+ let direct=false;
+ function routePanel(){
+  direct=location.hash==='#ganti-kode';
+  $('changeHint').hidden=!direct;
+  if(direct||location.hash==='#koordinator')open();
+  if(direct&&token&&!busy)openChange()
+ }
+ function openChange(){
+  direct=false;$('changeHint').hidden=true;
+  if(location.hash==='#ganti-kode')history.replaceState(null,'','#koordinator');
+  if(!codeDialog.open)$('changeCode').click()
+ }
  $('admin').onclick=open;
  $('signout').onclick=()=>end();
  panel.oncancel=e=>{e.preventDefault();end()};
  window.addEventListener('pagehide',()=>{if(panel.open)end()});
  document.addEventListener('visibilitychange',()=>{if(token&&Date.now()>=expires)end(true)});
- if(location.hash==='#koordinator')open();
- window.addEventListener('hashchange',()=>{if(location.hash==='#koordinator')open()});
+ routePanel();
+ window.addEventListener('hashchange',routePanel);
  login.onsubmit=e=>{e.preventDefault();const pass=$('pass').value.trim();if(!pass||busy)return;login.reset();run('login',{pass})};
  $('reloadAdmin').onclick=()=>run('list');
  async function run(action,extra={}){
@@ -276,7 +289,7 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
    notice.textContent=change?'Keputusan tersimpan.':'';
    if(change){panel.scrollTop=0;refresh()}
   }catch{if(turn===seq)notice.textContent=change?'Status belum pasti. Muat ulang sebelum mengulangi tindakan.':'Koneksi gagal. Silakan coba lagi.'}
-  finally{if(turn===seq){toggle(false);if(!token)$('pass').focus()}}
+  finally{if(turn===seq){toggle(false);if(!token)$('pass').focus();else if(direct)openChange()}}
  }
  function actionButton(parent,label,info,action,params){
   const b=el('button',action==='approve'?'primary':'danger',label);
