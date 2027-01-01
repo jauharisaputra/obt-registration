@@ -22,10 +22,27 @@ footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padd
 #codeForm input{font-size:16px}#codeForm p{margin:10px 0;font-size:13px}
 #codeStatus{font-weight:600;color:#99381b}#codeDialog{padding:20px}
 #codeForm label{margin:12px 0 4px}#codeForm .bar{margin-top:16px;flex-wrap:wrap}
+body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
+.tools{padding:18px 0}.tools h1{font:700 24px system-ui;letter-spacing:-.6px;margin:0}
+.tools button{color:#154576;border-color:#b9cde0}
+.tools [data-format="pdf"]{background:#103f70;color:white;border-color:#103f70}
+#chart{border-radius:20px;overflow:hidden;box-shadow:0 8px 28px #17335912}
+#chart>svg{display:block;width:100%;height:auto}
+#chart g[role="button"]:is(:hover,:focus) rect{stroke:#8f4c00;stroke-width:3}
+#switchView{display:none}#fileStatus:not(:empty){font-size:14px;margin-bottom:14px}
+@media(max-width:760px){.tools h1{display:none}.tools .bar{width:100%}.tools button{flex:auto;font-size:13px;padding:11px 4px}.tools{padding:12px 0}#switchView{display:flex}#chart{border-radius:14px}}
+@media print{@page{size:landscape;margin:6mm}header,.tools,footer,#fileStatus,details,#chart g[role="button"]{display:none}#chart{box-shadow:none}#chart>svg{max-height:95vh}main{width:100%}}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
-<main><section><div><small>Tim inti penerjemah lokal</small><h1>OBT Melayu Sambas</h1></div><div id="stats" class="stats"></div></section>
+<main>
+<section class="tools"><h1>Bagan tim</h1><div class="bar">
+<button id="switchView" disabled>Bagan utuh</button>
+<button data-format="png" disabled>Unduh PNG</button>
+<button data-format="pdf" disabled>Unduh PDF</button>
+</div></section>
+<div id="fileStatus" role="status"></div>
+<div id="stats" hidden></div>
 <div id="chart"></div>
 <footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button><button id="admin">Koordinator</button></div></footer>
 <details><summary>Panduan peran dan pengelolaan</summary><p>Exegete mendampingi penerjemah dalam memahami teks. MTT (Mother Tongue Translator) menerjemahkan ke bahasa ibu. Back Translator menerjemahkan kembali hasil terjemahan untuk diperiksa.</p><p>Gunakan panel Koordinator untuk menyetujui atau menolak pendaftaran dan mengeluarkan anggota. Untuk perubahan struktur, koordinator dapat <a id="manage" target="_blank" rel="noopener">mengelola bagan</a>. Isi nama untuk menempati posisi atau kosongkan nama dan keterangan jika anggota keluar. Tambahkan baris untuk posisi baru. Nama yang sama dihitung satu orang. Seluruh isi sumber data bersifat publik.</p></details></main>
@@ -77,45 +94,244 @@ let openings=[],leaving=false,last='',busy=false;
 function el(tag,cls='',value=''){
  const node=document.createElement(tag);node.className=cls;node.textContent=value;return node
 }
-function draw(data){
- const filled=new Set(),groups=new Map(),lead=el('div','lead'),support=el('article');
- openings=[];
- for(const [team,role,name,note] of data){
-  if(!team||!role)continue;
-  const row=el('div','row'+(name?'':' vacant'));
-  const initials=name?name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase():'+';
-  const info=el('div');
-  info.append(el('div','role',role==='Exegete'?'Exegete · Pendamping':role==='MTT'?'MTT · Penerjemah bahasa ibu':role),el('div','name',name||'Posisi kosong'));
-  if(name&&note)info.append(el('div','note',note));
-  row.append(el('div','avatar',initials),info);
-  if(name)filled.add(name.toLowerCase().replace(/\s+/g,' '));
-  else{
-   const pos=JSON.stringify([team,role]),action=el('button','','Daftar');
-   openings.push(pos);action.onclick=()=>openForm(pos);row.append(action)
-  }
-  if(team.toLowerCase()==='koordinasi'){
-   (/^koordinator/i.test(role)?lead:support).append(row)
-  }else{
-   if(!groups.has(team))groups.set(team,[]);
-   groups.get(team).push(row)
+let chartRows=[],compact=true,exporting=false;
+const mobileView=matchMedia('(max-width:760px)');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const measure=document.createElement('canvas').getContext('2d');
+function linesOf(value,width,size,weight){
+ measure.font=weight+' '+size+'px Arial,sans-serif';
+ const lines=[];let line='';
+ for(const word of String(value).split(/\s+/)){
+  const next=line?line+' '+word:word;
+  if(measure.measureText(next).width<width*.96){line=next;continue}
+  if(line)lines.push(line);
+  line='';
+  for(const letter of word){
+   if(measure.measureText(line+letter).width>width*.96){lines.push(line);line=''}
+   line+=letter
   }
  }
- const top=el('div'),teams=el('div'),chart=$('chart');top.id='top';teams.id='teams';chart.replaceChildren();
- for(const part of [lead,support])if(part.childElementCount)top.append(part);
- if(top.childElementCount===1)top.style.gridTemplateColumns='1fr';
- if(top.childElementCount)chart.append(top);
- if(groups.size){
-  const bridge=el('div',groups.size===2?'bridge':'bridge other');bridge.append(el('span','','Tim penerjemah lokal'));chart.append(bridge,teams);
-  if(groups.size===1)teams.style.gridTemplateColumns='1fr';
-  for(const [key,rows] of groups){
-   const card=el('article'),header=el('h2','',key);
-   header.append(el('span','',rows.filter(r=>!r.classList.contains('vacant')).length+' / '+rows.length+' posisi terisi'));
-   card.append(header,...rows);teams.append(card)
-  }
- }
- if(!chart.childElementCount)chart.textContent='Belum ada posisi yang tercatat.';
- $('stats').replaceChildren(...[[filled.size,'Anggota aktif'],[filled.size+openings.length,'Kebutuhan orang'],[openings.length,'Posisi kosong']].map(([n,t])=>{const d=el('div');d.append(el('b','',n),t);return d}))
+ if(line)lines.push(line);return lines
 }
+function figure(mobile=false,interactive=false){
+ const navy='#102f52',blue='#105ba4',green='#007553',white='#ffffff',wire='#234a70';
+ const W=mobile?420:1200,mid=W/2,pad=mobile?14:42,gap=32,tw=mobile?W-2*pad:(W-2*pad-gap)/2;
+ let svg='',y=mobile?118:142;
+ const rect=(x,y,w,h,r,color,stroke='none',line=1,extra='')=>svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+color+'" stroke="'+stroke+'" stroke-width="'+line+'" '+extra+'/>';
+ const path=(d,color=wire,width=3,dash='')=>svg+='<path d="'+d+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="'+(dash||'none')+'"/>';
+ const txt=(x,y,t,size,color=navy,bold=700,anchor='start',spacing=0)=>svg+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+bold+'" letter-spacing="'+spacing+'" fill="'+color+'">'+esc(t)+'</text>';
+ const circle=(x,y,r,color)=>svg+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+color+'"/>';
+ const symbols={
+  book:'<path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21"/>',
+  people:'<circle cx="8" cy="8" r="3"/><path d="M2 20v-2a6 5 0 0 1 12 0v2M15 5a3 3 0 0 1 0 6M17 14q5 1 5 6"/>',
+  lead:'<circle cx="12" cy="7" r="4"/><path d="M4 21a8 7 0 0 1 16 0Z"/>',
+  globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20M4 6.5h16M4 17.5h16"/>',
+  translate:'<path d="M2 4h12M8 2v2M4 8q3 6 8 7M12 4Q10 13 2 16M12 22l5-12 5 12M14 18h6"/>',
+  empty:'<circle cx="10" cy="7" r="4"/><path d="M2 21a8 7 0 0 1 13-5M19 13v8M15 17h8"/>',
+  check:'<path d="M3 12l6 6L21 5"/>'
+ };
+ function icon(type,x,y,size,c=white){svg+='<g transform="translate('+(x-size/2)+' '+(y-size/2)+') scale('+size/24+')" stroke="'+c+'" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round">'+symbols[type]+'</g>'}
+ function panel(x,y,w,h,r,bg,edge){
+  rect(x,y+5,w,h,r,'#12385912');rect(x,y,w,h,r,bg,edge,2)
+ }
+ const grads=[['sea','#0e5794','#082d56'],['forest','#05855a','#004a40'],['sky','#1278c9','#104689'],['ground','#fafdff','#e4f1fc']];
+ const defs='<defs>'+grads.map(([id,a,b])=>'<linearGradient id="'+id+'" x2="1" y2="0.4"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>').join('')+'</defs>';
+ const banner=mobile?100:116;
+ rect(0,0,W,banner,0,'url(#sea)');
+ svg+='<g opacity=".18">';
+ for(let i=0;i<10;i++)path('M'+(W-235+i*8)+' '+banner+'q85 -5 113 -78t160 -122','#9fe0fc',2);
+ svg+='</g>';
+ const bx=mobile?44:98,by=banner/2;
+ circle(bx,by,mobile?27:39,'#ffffff24');icon('book',bx,by,mobile?33:48);
+ if(mobile){
+  txt(86,32,'SKEMA TIM OBT',13,'#b5e5ff',700,'start',1.8);
+  txt(86,59,'Bahasa Melayu Sambas',24,white);txt(86,81,'Tim inti penerjemah lokal',15,'#e2f1ff',400)
+ }else{
+  txt(165,53,'Skema Tim Oral Bible Translation (OBT)',42,white);
+  txt(167,88,'Tim inti penerjemah lokal Bahasa Melayu Sambas',24,'#d5edff',400);
+ }
+ const leads=[],bt=[],teams=new Map(),active=new Set();let empty=0;
+ for(const r of chartRows){
+  const [team,role,name]=r;
+  if(name)active.add(name.toLowerCase().replace(/\s+/g,' '));else empty++;
+  if(team.toLowerCase()==='koordinasi')(/^koordinator/i.test(role)?leads:bt).push(r);
+  else{if(!teams.has(team))teams.set(team,[]);teams.get(team).push(r)}
+ }
+ function layout(r,w,kind){
+  const [team,role,name,note]=r,chief=kind==='lead',side=kind==='bt',gold=side&&/2|luar negeri/i.test(role+' '+note);
+  const inset=mobile?70:chief?110:side?83:94;
+  const rw=w-inset-(mobile?14:22);
+  const rs=mobile?14:chief?19:side?16:18,ns=mobile?chief?26:22:chief?36:side?25:29,small=mobile?14:16;
+  let label=role==='MTT'?'MTT · Mother Tongue Translator':role==='Exegete'?'Exegete · Pendamping':role;
+  if(chief||side)label=label.toUpperCase();
+  const rl=linesOf(label,rw,rs,700),nl=linesOf(name||'Posisi kosong',rw-(!name&&interactive?84:0),ns,700);
+  const notes=name&&note?linesOf(note,rw,small,400):[];
+  const height=rl.length*(rs+4)+nl.length*(ns+4)+notes.length*(small+4);
+  const h=Math.max(chief?mobile?98:138:side?mobile?77:82:mobile?88:104,height+(side?22:32));
+  function drawRow(x,y,ink){
+   if(chief)panel(x,y,w,h,18,'url(#forest)','#038362');
+   if(side)panel(x,y,w,h,15,gold?'#fffae6':'#ecfbfa',gold?'#d8a023':'#168e91');
+   const ax=x+inset/2,ay=y+h/2,rad=mobile?22:chief?37:side?27:31;
+   const color=!name?'#a26100':gold?'#97640a':side?'#087574':ink;
+   if(!name&&!chief&&!side)rect(x+10,y+6,w-20,h-12,12,'#fffbef','#dbab4c',1.5,'stroke-dasharray="6 5"');
+   circle(ax,ay,rad,chief?'#ffffff29':!name?'#ffe6aa':color);
+   icon(!name?'empty':chief?'lead':gold?'globe':side?'translate':role==='Exegete'?'book':'people',ax,ay,rad*1.1,name||chief?white:color);
+   let yy=ay-height/2;
+   const write=(arr,size,col,weight)=>{for(const v of arr){txt(x+inset,yy+size,v,size,col,weight);yy+=size+4}};
+   write(rl,rs,chief?'#ffe091':color,700);
+   write(nl,ns,chief?white:name?navy:'#845100',700);
+   write(notes,small,chief?'#d6fff0':gold?'#76510c':'#46617b',400);
+   if(!name&&interactive){
+    const pos=JSON.stringify([team,role]);
+    svg+='<g role="button" tabindex="0" aria-label="Daftar '+esc(team+' '+role)+'" data-pos="'+esc(pos)+'" style="cursor:pointer">';
+    rect(x+w-94,ay-20,76,40,10,'#ffd472');txt(x+w-56,ay+6,'Daftar',16,'#513000',700,'middle');
+    svg+='</g>'
+   }
+  }
+  return {h,drawRow}
+ }
+ const both=leads.length&&bt.length;
+ const lw=mobile?tw:both?506:600,bw=mobile?tw:both?456:600;
+ const lx=mobile?pad:both?108:mid-lw/2,bx2=mobile?pad:both?W-pad-bw:mid-bw/2;
+ const main=leads.map(r=>layout(r,lw,'lead')),others=bt.map(r=>layout(r,bw,'bt'));
+ const heightOf=arr=>arr.reduce((sum,a)=>sum+a.h+12,0)-(arr.length?12:0);
+ const lh=heightOf(main),bh=heightOf(others),headerH=mobile?lh+bh+(both?22:0):Math.max(lh,bh);
+ const ly=mobile?y:y+(headerH-lh)/2,sy=mobile?y+lh+(both?22:0):y+(headerH-bh)/2;
+ function stack(arr,x,top){
+  for(const item of arr){item.drawRow(x,top,green);top+=item.h+12}
+ }
+ if(both){
+  if(mobile)path('M210 '+(y+lh)+'v22',wire,2,'4 4');
+  else{
+   let center=y+headerH/2,joint=(lx+lw+bx2)/2;
+   path('M'+(lx+lw)+' '+center+'H'+joint,wire,3,'7 6');
+   let yy=sy;
+   for(const a of others){path('M'+joint+' '+center+'V'+(yy+a.h/2)+'H'+bx2,wire,3,'7 6');yy+=a.h+12}
+  }
+ }
+ stack(main,lx,ly);stack(others,bx2,sy);
+ if(teams.size){
+  const stem=mobile||!both?mid:lx+lw/2;
+  const start=mobile?y+headerH:main.length?ly+lh:sy+bh;
+  y+=headerH+18;
+  if(headerH)path('M'+stem+' '+start+'V'+(y+19)+'H'+mid);
+  const tagW=mobile?298:394;
+  rect(mid-tagW/2,y,tagW,40,20,'#d1e8fa','#95bddf');
+  txt(mid,y+27,'TIM INTI PENERJEMAH LOKAL',mobile?15:20,navy,700,'middle',.6);
+  y+=40;
+  path('M'+mid+' '+y+'v22');
+  if(!mobile&&teams.size>1)path('M'+(pad+tw/2)+' '+(y+42)+'v-10q0 -10 10 -10h'+(tw+gap-20)+'q10 0 10 10v10');
+  else path('M'+mid+' '+(y+22)+'v10');
+  y+=mobile||teams.size===1?32:42
+ }
+ const cards=Array.from(teams),cols=mobile?1:2;
+ for(let i=0;i<cards.length;i+=cols){
+  const batch=cards.slice(i,i+cols).map(([name,people],j)=>{
+   const rows=people.map(r=>layout(r,tw,'team')),title=linesOf(name.toUpperCase(),tw-145,mobile?22:27,700);
+   const th=24+title.length*(mobile?26:32);
+   return {name,people,rows,title,th,h:th+rows.reduce((n,r)=>n+r.h,0)+10,odd:(i+j)%2}
+  });
+  const rowH=Math.max(...batch.map(c=>c.h));
+  batch.forEach(({people,rows,title,th,h,odd},j)=>{
+   const x=batch.length===1?mid-tw/2:pad+j*(tw+gap),ink=odd?blue:green;
+   panel(x,y,tw,rowH,18,white,ink);
+   svg+='<path d="M'+x+' '+(y+th)+'v-'+(th-16)+'q0 -16 16 -16h'+(tw-32)+'q16 0 16 16v'+(th-16)+'Z" fill="url(#'+(odd?'sky':'forest')+')"/>';
+   title.forEach((v,k)=>txt(x+22,y+12+(mobile?22:27)+k*(mobile?26:32),v,mobile?22:27,white));
+   txt(x+tw-20,y+th/2+6,people.filter(r=>r[2]).length+' / '+people.length+' terisi',mobile?15:18,white,400,'end');
+   let yy=y+th+5;
+   for(const row of rows){
+    row.drawRow(x,yy,ink);yy+=row.h;
+    if(row!==rows[rows.length-1])path('M'+(x+20)+' '+yy+'h'+(tw-40),'#c6dbe5',1.5)
+   }
+  });
+  y+=rowH+24
+ }
+ if(!chartRows.length){txt(mid,y+28,'Belum ada posisi yang tercatat.',20,navy,700,'middle');y+=65}
+ const stats=[[active.size,'Anggota aktif',green,'check'],[empty,'Posisi kosong','#a76a08','empty'],[active.size+empty,'Kebutuhan tim',navy,'people']];
+ const sw=(W-2*pad)/3,sh=mobile?86:78;
+ rect(pad,y,W-2*pad,sh,16,white,'#bfd6e9',1.5);
+ stats.forEach(([n,label,color,symbol],i)=>{
+  const x=pad+i*sw;
+  if(i)path('M'+x+' '+(y+16)+'v'+(sh-32),'#c6dbe5',1.5);
+  if(mobile){txt(x+sw/2,y+38,n,29,color,700,'middle');txt(x+sw/2,y+63,label,14,navy,700,'middle')}
+  else{
+   circle(x+54,y+39,20,color);icon(symbol,x+54,y+39,24);
+   txt(x+90,y+47,label,21,navy);txt(x+sw-42,y+51,n,34,color,700,'end')
+  }
+ });
+ const H=Math.ceil(y+sh+(mobile?16:30));
+ return {W,H,xml:'<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="Arial,sans-serif" aria-label="Skema Tim OBT Melayu Sambas">'+defs+'<rect width="100%" height="100%" fill="url(#ground)"/>'+svg+'</svg>'}
+}
+window.addEventListener('beforeprint',()=>{if(last)$('chart').innerHTML=figure().xml});
+window.addEventListener('afterprint',()=>{if(last)renderChart()});
+function renderChart(){
+ const chart=$('chart'),narrow=mobileView.matches&&compact;
+ chart.innerHTML=figure(narrow,true).xml;
+ $('switchView').textContent=compact?'Bagan utuh':'Per tim';
+ for(const b of chart.querySelectorAll('[data-pos]')){
+  b.onclick=()=>openForm(b.dataset.pos);
+  b.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();b.onclick()}}
+ }
+}
+function draw(data){
+ chartRows=data.filter(r=>r[0]&&r[1]);
+ openings=chartRows.filter(r=>!r[2]).map(r=>JSON.stringify(r.slice(0,2)));
+ const count=new Set(chartRows.filter(r=>r[2]).map(r=>r[2].toLowerCase().replace(/\s+/g,' '))).size;
+ $('stats').replaceChildren(...[count,count+openings.length,openings.length].map(n=>el('b','',n)));
+ renderChart();enableExport(true)
+}
+$('switchView').onclick=()=>{compact=!compact;renderChart()};
+mobileView.addEventListener('change',()=>{if(last)renderChart()});
+// A single JPEG XObject on a page sized to the complete roster.
+async function pdfOf(jpg,width,height){
+ const bytes=new Uint8Array(await jpg.arrayBuffer()),chunks=[],offsets=[0],encoder=new TextEncoder();
+ let length=0;
+ const add=s=>{const a=typeof s==='string'?encoder.encode(s):s;chunks.push(a);length+=a.length};
+ const object=(id,body)=>{offsets[id]=length;add(id+' 0 obj\n'+body+'\nendobj\n')};
+ const pageW=842,pageH=Math.max(595,Math.ceil(810*height/width)+32);
+ const h=810*height/width;
+ add('%PDF-1.4\n%âãÏÓ\n');
+ object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ object(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ object(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pageW+' '+pageH+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+ offsets[4]=length;
+ add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');
+ add(bytes);add('\nendstream\nendobj\n');
+ const stream='q\n810 0 0 '+h.toFixed(3)+' 16 '+((pageH-h)/2).toFixed(3)+' cm\n/Im0 Do\nQ\n';
+ object(5,'<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+ const xref=length;
+ add('xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+ return new Blob(chunks,{type:'application/pdf'})
+}
+function enableExport(ok){
+ for(const b of document.querySelectorAll('[data-format],#switchView'))b.disabled=!ok||exporting
+}
+async function downloadChart(format){
+ if(!last||exporting)return;
+ exporting=true;enableExport(false);
+ const status=$('fileStatus');status.textContent='Menyiapkan '+format.toUpperCase()+'…';
+ let src;
+ try{
+  const {W,H,xml}=figure();
+  const scale=Math.min(2.5,8192/H,Math.sqrt(14000000/(W*H)));
+  const canvas=document.createElement('canvas');canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);
+  const image=new Image();
+  src=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}));
+  await new Promise((ok,no)=>{image.onload=ok;image.onerror=no;image.src=src});
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  const pdf=format==='pdf';
+  const bitmap=await new Promise((ok,no)=>canvas.toBlob(blob=>blob?ok(blob):no(Error()),pdf?'image/jpeg':'image/png',.97));
+  const file=pdf?await pdfOf(bitmap,canvas.width,canvas.height):bitmap;
+  const link=document.createElement('a');link.download='Skema-OBT-Melayu-Sambas-'+new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'})+'.'+format;
+  const fileURL=URL.createObjectURL(file);link.href=fileURL;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(fileURL),90000);
+  status.textContent='Berkas siap. Jika unduhan tidak dimulai, ';
+  const retry=el('a','','buka '+format.toUpperCase());retry.href=fileURL;retry.target='_blank';retry.rel='noopener';status.append(retry);
+  setTimeout(()=>{if(retry.isConnected)status.replaceChildren()},85000);
+ }catch{status.textContent='Unduhan gagal. Coba lagi atau buka halaman di Chrome.'}
+ finally{if(src)URL.revokeObjectURL(src);exporting=false;enableExport(true)}
+}
+for(const btn of document.querySelectorAll('[data-format]'))btn.onclick=()=>downloadChart(btn.dataset.format);
 let sending=false;
 function openForm(pos,exit=false){
  if(sending)return;
