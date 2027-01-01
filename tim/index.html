@@ -9,12 +9,21 @@ footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padd
 @media(max-width:720px){#top,#teams{grid-template-columns:1fr;gap:12px}.bridge:after{display:none}.bridge:before{height:25px;bottom:0}.logo{font-size:13px;max-width:145px;gap:7px}.bar button{padding:10px}.print span{display:none}section{padding:24px 0;gap:18px}.stats{width:100%;justify-content:space-between;gap:6px}.stats div{font-size:12px}.stats div+div{padding-left:10px}.row{margin:0 14px;gap:9px}.lead .row{padding:20px 0}.lead .name{font-size:22px}.vacant button{padding:9px}.name{font-size:16px}nav{gap:5px}}
 @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact;background:white}.bar,button,details{display:none}#top,#teams{grid-template-columns:1fr 1fr}article,.lead{break-inside:avoid}main,nav{width:100%}section{padding:12px 0}.row{margin:0 10px}.lead .row{padding:12px}}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:13px}.consent input{width:18px;height:18px;flex:none;margin:0}#feedback{color:#894111}#feedback.ok{color:#07665b}#admin{font-weight:600;text-decoration:none;font-size:14px}button:disabled{opacity:.6;cursor:wait}[hidden]{display:none!important}dialog{max-height:92dvh;overflow:auto}dialog label{margin:12px 0}dialog input,dialog select{font-size:16px}
+#panel:has(#login[hidden]){width:min(720px,95%)}
+#panel{padding:21px}#panel h3{margin-top:12px}#panel h4{margin:20px 0 8px;font-size:17px}
+#panel article{padding:14px;margin:10px 0;overflow-wrap:anywhere}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.controls button{padding:9px 11px;text-align:left}.danger{color:#922f22;border-color:#ecc7c2;background:#fff6f4}
+#dashboard .bar{color:#526963;font-size:13px}#notice{position:sticky;top:0;background:#edf6f3;color:#195448;padding:10px;border-radius:8px}
+#notice:empty{display:none}#info{white-space:pre-line;overflow-wrap:anywhere}#decision button{overflow-wrap:anywhere}
+#login button{width:100%}#pass{font-size:16px}footer .bar{flex-wrap:wrap}
+@media print{dialog{display:none!important}}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
 <main><section><div><small>Tim inti penerjemah lokal</small><h1>OBT Melayu Sambas</h1></div><div id="stats" class="stats"></div></section>
 <div id="chart"></div>
-<footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button><a id="admin" href="https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBvf9CaOl-0EqPR_Tq5sFQ9juNafazr_XhuF7nFUDRlM/exec" target="_blank" rel="noopener">Koordinator ↗</a></div></footer>
+<footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button><button id="admin">Koordinator</button></div></footer>
 <details><summary>Panduan peran dan pengelolaan</summary><p>Exegete mendampingi penerjemah dalam memahami teks. MTT (Mother Tongue Translator) menerjemahkan ke bahasa ibu. Back Translator menerjemahkan kembali hasil terjemahan untuk diperiksa.</p><p>Gunakan panel Koordinator untuk menyetujui atau menolak pendaftaran dan mengeluarkan anggota. Untuk perubahan struktur, koordinator dapat <a id="manage" target="_blank" rel="noopener">mengelola bagan</a>. Isi nama untuk menempati posisi atau kosongkan nama dan keterangan jika anggota keluar. Tambahkan baris untuk posisi baru. Nama yang sama dihitung satu orang. Seluruh isi sumber data bersifat publik.</p></details></main>
 <dialog id="modal" aria-labelledby="title"><form id="request">
 <h3 id="title"></h3><div id="fields"><label>Nama lengkap<input required maxlength="80" minlength="2" id="person" autocomplete="name"></label>
@@ -24,6 +33,24 @@ footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padd
 <label class="consent"><input id="consent" type="checkbox">Saya setuju nama dan peran ditampilkan di bagan bila disetujui. Nomor WhatsApp hanya untuk koordinator.</label></div>
 <p id="leave">Pilih kontak koordinator di WhatsApp untuk menyampaikan permintaan keluar. Koordinator akan memeriksa permintaan dan memperbarui bagan.</p></div>
 <p role="status" id="feedback"></p><div class="bar"><button type="button" id="closeForm" onclick="modal.close()">Batal</button><button id="send" class="primary">Kirim pendaftaran</button></div></form></dialog>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <div class="bar"><small>OBT Melayu Sambas</small><button id="signout">Tutup</button></div>
+ <h3 id="panelTitle">Panel koordinator</h3>
+ <form id="login">
+  <label>Kode akses<input id="pass" type="password" autocomplete="current-password" required maxlength="128" placeholder="Masukkan kode akses" autocapitalize="off" spellcheck="false"></label>
+  <button class="primary" type="submit">Masuk</button>
+ </form>
+ <p role="status" id="notice"></p>
+ <div id="dashboard" hidden>
+  <div class="bar"><span>Sesi berlaku 20 menit</span><button id="reloadAdmin">↻ Muat ulang</button></div>
+  <h4 id="waiting"></h4><div id="requests"></div>
+  <h4 id="active"></h4><div id="roster"></div>
+ </div>
+</dialog>
+<dialog id="decision" aria-labelledby="decisionTitle">
+ <h3 id="decisionTitle"></h3><p id="info"></p>
+ <div class="bar"><button onclick="$('decision').close()" autofocus>Batal</button><button id="yes"></button></div>
+</dialog>
 <script>
 const base='https://docs.google.com/spreadsheets/d/1d-n4jpmkw4ZlMyUSQtF6NeA7hdZKxeptaGVxI42b04w/';
 const $=id=>document.getElementById(id);
@@ -99,7 +126,7 @@ $('request').onsubmit=async e=>{
  sending=true;$('send').disabled=$('closeForm').disabled=true;feedback.textContent='Mengirim pendaftaran…';
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),35000);
  try{
-  const res=await fetch($('admin').href,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,setuju:$('consent').checked?'ya':''})});
+  const res=await fetch(apiURL,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,setuju:$('consent').checked?'ya':''})});
   const {code}=await res.json();
   if(code==='received'){
    $('request').reset();$('fields').hidden=true;$('send').hidden=true;$('closeForm').textContent='Selesai';$('title').textContent='Menunggu persetujuan';
@@ -130,4 +157,108 @@ async function refresh(){
 }
 refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
+const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBvf9CaOl-0EqPR_Tq5sFQ9juNafazr_XhuF7nFUDRlM/exec';
+(()=>{
+ const panel=$('panel'),confirmBox=$('decision'),login=$('login'),dash=$('dashboard'),notice=$('notice');
+ let token='',expires=0,timer,seq=0,busy=false;
+ const clear=()=>{
+  login.reset();dash.hidden=true;login.hidden=false;
+  $('signout').textContent='Tutup';$('requests').replaceChildren();$('roster').replaceChildren();
+  $('yes').onclick=null;$('info').textContent='';notice.textContent='';
+  if(confirmBox.open)confirmBox.close();
+ };
+ function toggle(disabled){
+  busy=disabled;
+  panel.querySelectorAll('button:not(#signout),input').forEach(n=>n.disabled=disabled);
+ }
+ async function send(params){
+  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),35000);
+  try{
+   const r=await fetch(apiURL,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',body:new URLSearchParams(params),signal:ctrl.signal});
+   if(!r.ok)throw Error();
+   return await r.json()
+  }finally{clearTimeout(timeout)}
+ }
+ function end(expired=false){
+  seq++;clearTimeout(timer);
+  if(token)send({action:'logout',token}).catch(()=>{});
+  token='';expires=0;clear();toggle(false);
+  if(expired){notice.textContent='Sesi berakhir. Silakan masuk kembali.';$('pass').focus()}
+  else panel.close()
+ }
+ function open(){
+  if(panel.open)return;
+  clear();panel.showModal();$('pass').focus()
+ }
+ $('admin').onclick=open;
+ $('signout').onclick=()=>end();
+ panel.oncancel=e=>{e.preventDefault();end()};
+ window.addEventListener('pagehide',()=>{if(panel.open)end()});
+ document.addEventListener('visibilitychange',()=>{if(token&&Date.now()>=expires)end(true)});
+ if(location.hash==='#koordinator')open();
+ window.addEventListener('hashchange',()=>{if(location.hash==='#koordinator')open()});
+ login.onsubmit=e=>{e.preventDefault();const pass=$('pass').value.trim();if(!pass||busy)return;login.reset();run('login',{pass})};
+ $('reloadAdmin').onclick=()=>run('list');
+ async function run(action,extra={}){
+  if(busy)return;
+  if(action!=='login'&&(!token||Date.now()>=expires)){end(true);return}
+  const turn=++seq,change=!['login','list'].includes(action);
+  toggle(true);notice.textContent=change?'Menyimpan keputusan…':'Memeriksa akses dan memuat data…';
+  try{
+   const result=await send({action,token,...extra});
+   if(turn!==seq){if(result.token)send({action:'logout',token:result.token}).catch(()=>{});return}
+   if(result.code==='expired'){end(true);return}
+   if(result.code!=='ok'){
+    notice.textContent=result.code==='limited'?'Terlalu banyak percobaan. Tunggu dua menit.':result.code==='denied'?'Kode akses salah. Silakan coba lagi.':result.message||'Data belum dapat diproses. Coba lagi.';
+    return
+   }
+   if(action==='login'){
+    if(!result.token)throw Error();
+    token=result.token;expires=Date.now()+1200000;timer=setTimeout(()=>end(true),1200000);
+    login.hidden=true;dash.hidden=false;$('signout').textContent='Keluar'
+   }
+   drawAdmin(result.data);
+   notice.textContent=change?'Keputusan tersimpan.':'';
+   if(change){panel.scrollTop=0;refresh()}
+  }catch{if(turn===seq)notice.textContent=change?'Status belum pasti. Muat ulang sebelum mengulangi tindakan.':'Koneksi gagal. Silakan coba lagi.'}
+  finally{if(turn===seq){toggle(false);if(!token)$('pass').focus()}}
+ }
+ function actionButton(parent,label,info,action,params){
+  const b=el('button',action==='approve'?'primary':'danger',label);
+  b.onclick=()=>{
+   $('decisionTitle').textContent=label+'?';$('info').textContent=info;
+   $('yes').textContent=label;$('yes').className=b.className;
+   $('yes').onclick=()=>{confirmBox.close();run(action,params)};
+   confirmBox.showModal()
+  };parent.append(b)
+ }
+ function card(root,name,detail){
+  const box=el('article'),buttons=el('div','controls');
+  box.append(el('strong','',name),el('div','role',detail),buttons);$(root).append(box);return buttons
+ }
+ function drawAdmin({pending,members}){
+  $('requests').replaceChildren();$('roster').replaceChildren();
+  $('waiting').textContent='Menunggu persetujuan ('+pending.length+')';
+  if(!pending.length)$('requests').textContent='Belum ada pendaftaran baru.';
+  for(const [id,time,name,wa,team,role] of pending){
+   const pos=team+' · '+role,c=card('requests',name,pos+' • +'+wa+' • '+time);
+   actionButton(c,'Setujui',name+' akan tampil di bagan sebagai '+pos+'. Nomor WhatsApp tetap privat.','approve',{id});
+   actionButton(c,'Tolak','Tolak pengajuan '+name+' untuk '+pos+'? Bagan tetap sama.','reject',{id})
+  }
+  const grouped=new Map();
+  for(const a of members){
+   const key=a[3].trim().toLowerCase().replace(/\s+/g,' ');
+   if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(a)
+  }
+  $('active').textContent='Anggota aktif ('+grouped.size+')';
+  for(const rows of grouped.values()){
+   const name=rows[0][3],position=r=>r[1]+' · '+r[2],c=card('roster',name,rows.map(position).join(' / '));
+   function remove(label,selected){
+    actionButton(c,label,name+'\n'+selected.map(position).join('\n')+'\nPosisi yang dilepas akan dibuka kembali. Kode akses koordinator tidak berubah.','remove',{selection:JSON.stringify(selected)})
+   }
+   if(rows.length>1)for(const a of rows)remove('Lepas '+position(a),[a]);
+   remove(rows.length>1?'Keluarkan dari semua peran':'Keluarkan',rows)
+  }
+ }
+})();
 </script></html>
