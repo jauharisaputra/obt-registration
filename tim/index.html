@@ -8,14 +8,22 @@ h2{font-size:18px;background:var(--ink,#08695a);color:white;padding:13px 22px;ju
 footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padding:5px;color:#15695d}dialog{border:none;border-radius:18px;padding:26px;width:min(420px,94%);color:inherit}dialog::backdrop{background:#06272499}h3{font-size:23px}label,dialog p{display:block;margin:16px 0}input,select{display:block;width:100%;margin-top:5px}dialog p{font-size:14px;color:#516767}a{color:#15695d}details{font-size:13px;padding-bottom:30px}summary{cursor:pointer}details p{margin-top:8px}
 @media(max-width:720px){#top,#teams{grid-template-columns:1fr;gap:12px}.bridge:after{display:none}.bridge:before{height:25px;bottom:0}.logo{font-size:13px;max-width:145px;gap:7px}.bar button{padding:10px}.print span{display:none}section{padding:24px 0;gap:18px}.stats{width:100%;justify-content:space-between;gap:6px}.stats div{font-size:12px}.stats div+div{padding-left:10px}.row{margin:0 14px;gap:9px}.lead .row{padding:20px 0}.lead .name{font-size:22px}.vacant button{padding:9px}.name{font-size:16px}nav{gap:5px}}
 @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact;background:white}.bar,button,details{display:none}#top,#teams{grid-template-columns:1fr 1fr}article,.lead{break-inside:avoid}main,nav{width:100%}section{padding:12px 0}.row{margin:0 10px}.lead .row{padding:12px}}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px}.consent input{width:18px;height:18px;flex:none;margin:0}#feedback{color:#894111}#feedback.ok{color:#07665b}#admin{font-weight:600;text-decoration:none;font-size:14px}button:disabled{opacity:.6;cursor:wait}[hidden]{display:none!important}dialog{max-height:92dvh;overflow:auto}dialog label{margin:12px 0}dialog input,dialog select{font-size:16px}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
 <main><section><div><small>Tim inti penerjemah lokal</small><h1>OBT Melayu Sambas</h1></div><div id="stats" class="stats"></div></section>
 <div id="chart"></div>
-<footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button></div></footer>
-<details><summary>Panduan peran dan pengelolaan</summary><p>Exegete mendampingi penerjemah dalam memahami teks. MTT (Mother Tongue Translator) menerjemahkan ke bahasa ibu. Back Translator menerjemahkan kembali hasil terjemahan untuk diperiksa.</p><p>Koordinator dapat <a id="manage" target="_blank" rel="noopener">mengelola bagan</a>. Isi nama untuk menempati posisi atau kosongkan nama dan keterangan jika anggota keluar. Tambahkan baris untuk posisi baru. Nama yang sama dihitung satu orang. Seluruh isi sumber data bersifat publik.</p></details></main>
-<dialog id="modal" aria-labelledby="title"><form id="request"><h3 id="title"></h3><label>Nama lengkap<input required maxlength="80" pattern=".*\S.*" id="person" autocomplete="name"></label><label id="choice">Posisi yang diminati<select id="position"></select></label><p>Pilih kontak koordinator di WhatsApp, lalu kirim pesan. Bagan berubah setelah koordinator memperbarui data.</p><div class="bar"><button type="button" onclick="modal.close()">Batal</button><button class="primary">Buka WhatsApp ↗</button></div></form></dialog>
+<footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button><a id="admin" href="https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBvf9CaOl-0EqPR_Tq5sFQ9juNafazr_XhuF7nFUDRlM/exec" target="_blank" rel="noopener">Koordinator ↗</a></div></footer>
+<details><summary>Panduan peran dan pengelolaan</summary><p>Exegete mendampingi penerjemah dalam memahami teks. MTT (Mother Tongue Translator) menerjemahkan ke bahasa ibu. Back Translator menerjemahkan kembali hasil terjemahan untuk diperiksa.</p><p>Gunakan panel Koordinator untuk menyetujui atau menolak pendaftaran dan mengeluarkan anggota. Untuk perubahan struktur, koordinator dapat <a id="manage" target="_blank" rel="noopener">mengelola bagan</a>. Isi nama untuk menempati posisi atau kosongkan nama dan keterangan jika anggota keluar. Tambahkan baris untuk posisi baru. Nama yang sama dihitung satu orang. Seluruh isi sumber data bersifat publik.</p></details></main>
+<dialog id="modal" aria-labelledby="title"><form id="request">
+<h3 id="title"></h3><div id="fields"><label>Nama lengkap<input required maxlength="80" minlength="2" id="person" autocomplete="name"></label>
+<div id="join"><label>Nomor WhatsApp<input type="tel" id="wa" placeholder="08… atau +628…" autocomplete="tel" maxlength="22"></label>
+<label>Posisi yang diminati<select id="position"></select></label>
+<input id="website" type="text" hidden tabindex="-1" autocomplete="off">
+<label class="consent"><input id="consent" type="checkbox">Saya setuju nama dan peran ditampilkan di bagan bila disetujui. Nomor WhatsApp hanya untuk koordinator.</label></div>
+<p id="leave">Pilih kontak koordinator di WhatsApp untuk menyampaikan permintaan keluar. Koordinator akan memeriksa permintaan dan memperbarui bagan.</p></div>
+<p role="status" id="feedback"></p><div class="bar"><button type="button" id="closeForm" onclick="modal.close()">Batal</button><button id="send" class="primary">Kirim pendaftaran</button></div></form></dialog>
 <script>
 const base='https://docs.google.com/spreadsheets/d/1d-n4jpmkw4ZlMyUSQtF6NeA7hdZKxeptaGVxI42b04w/';
 const $=id=>document.getElementById(id);
@@ -37,7 +45,7 @@ function draw(data){
   row.append(el('div','avatar',initials),info);
   if(name)filled.add(name.toLowerCase().replace(/\s+/g,' '));
   else{
-   const pos=team+' — '+role,action=el('button','','Daftar');
+   const pos=JSON.stringify([team,role]),action=el('button','','Daftar');
    openings.push(pos);action.onclick=()=>openForm(pos);row.append(action)
   }
   if(team.toLowerCase()==='koordinasi'){
@@ -63,17 +71,45 @@ function draw(data){
  if(!chart.childElementCount)chart.textContent='Belum ada posisi yang tercatat.';
  $('stats').replaceChildren(...[[filled.size,'Anggota aktif'],[filled.size+openings.length,'Kebutuhan orang'],[openings.length,'Posisi kosong']].map(([n,t])=>{const d=el('div');d.append(el('b','',n),t);return d}))
 }
+let sending=false;
 function openForm(pos,exit=false){
+ if(sending)return;
  leaving=exit;$('request').reset();$('title').textContent=exit?'Ajukan keluar':'Gabung tim OBT';
- $('choice').hidden=exit;$('choice').style.display=exit?'none':'block';
- $('position').replaceChildren(...[...new Set(openings),'Diskusikan dengan koordinator'].map(p=>new Option(p,p)));
+ const empty=!exit&&!openings.length;
+ $('fields').hidden=empty;$('join').hidden=exit;$('leave').hidden=!exit;
+ $('wa').required=$('consent').required=$('position').required=!exit;
+ $('feedback').className='';$('feedback').textContent=empty?'Belum ada posisi kosong. Periksa kembali saat posisi dibuka.':'';
+ $('position').replaceChildren(...[...new Set(openings)].map(p=>new Option(JSON.parse(p).join(' — '),p)));
  if(pos)$('position').value=pos;
+ $('closeForm').textContent=empty?'Tutup':'Batal';$('send').hidden=empty;
+ $('send').textContent=exit?'Buka WhatsApp ↗':'Kirim pendaftaran';
  $('modal').showModal()
 }
-$('request').onsubmit=e=>{
- e.preventDefault();
- const message='Salam, saya '+$('person').value.trim()+'. Saya ingin '+(leaving?'mengajukan pengunduran diri dari tim OBT Melayu Sambas.':'bergabung dengan tim OBT Melayu Sambas. Pilihan posisi saya: '+$('position').value+'.')+' Mohon arahan selanjutnya. Terima kasih.';
- window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer')
+$('modal').oncancel=e=>{if(sending)e.preventDefault()};
+$('request').onsubmit=async e=>{
+ e.preventDefault();if(sending)return;
+ const nama=$('person').value.trim().replace(/\s+/g,' '),feedback=$('feedback');
+ if(!/^\p{L}[\p{L}\p{M} .’'\-]{1,79}$/u.test(nama)){feedback.textContent='Periksa nama lengkap Anda.';return}
+ if(leaving){
+  window.open('https://wa.me/?text='+encodeURIComponent('Salam, saya '+nama+'. Saya ingin mengajukan pengunduran diri dari tim OBT Melayu Sambas. Mohon arahan selanjutnya. Terima kasih.'),'_blank','noopener,noreferrer');return
+ }
+ const wa=$('wa').value.replace(/[ ()-]/g,'').replace(/^\+/,'').replace(/^0/,'62');
+ if(!/^628\d{7,12}$/.test(wa)){feedback.textContent='Gunakan nomor WhatsApp Indonesia, misalnya 081234567890.';return}
+ const [tim,peran]=JSON.parse($('position').value);
+ sending=true;$('send').disabled=$('closeForm').disabled=true;feedback.textContent='Mengirim pendaftaran…';
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),35000);
+ try{
+  const res=await fetch($('admin').href,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,setuju:$('consent').checked?'ya':''})});
+  const {code}=await res.json();
+  if(code==='received'){
+   $('request').reset();$('fields').hidden=true;$('send').hidden=true;$('closeForm').textContent='Selesai';$('title').textContent='Menunggu persetujuan';
+   feedback.className='ok';feedback.textContent='Pengajuan untuk '+tim+' — '+peran+' sudah tercatat. Nama akan muncul setelah koordinator menyetujui pendaftaran.';
+  }else if(code==='full'){feedback.textContent='Posisi ini sudah terisi. Tutup formulir lalu pilih posisi lain.';refresh()}
+  else if(code==='invalid')feedback.textContent='Periksa nama, nomor WhatsApp, dan persetujuan.';
+  else if(code==='limit')feedback.textContent='Antrean penuh. Hubungi koordinator.';
+  else throw Error()
+ }catch{feedback.textContent='Status kiriman belum dapat dipastikan. Coba lagi dengan nomor dan posisi yang sama.'}
+ finally{clearTimeout(timer);sending=false;$('send').disabled=$('closeForm').disabled=false}
 };
 async function refresh(){
  if(busy)return;busy=true;
