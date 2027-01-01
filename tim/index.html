@@ -18,6 +18,10 @@ footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padd
 #notice:empty{display:none}#info{white-space:pre-line;overflow-wrap:anywhere}#decision button{overflow-wrap:anywhere}
 #login button{width:100%}#pass{font-size:16px}footer .bar{flex-wrap:wrap}
 @media print{dialog{display:none!important}}
+#changeCode{margin-top:14px;background:#edf6f3;color:#075c52}
+#codeForm input{font-size:16px}#codeForm p{margin:10px 0;font-size:13px}
+#codeStatus{font-weight:600;color:#99381b}#codeDialog{padding:20px}
+#codeForm label{margin:12px 0 4px}#codeForm .bar{margin-top:16px;flex-wrap:wrap}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
@@ -43,9 +47,22 @@ footer{flex-wrap:wrap;padding:20px 0}footer button{background:none;border:0;padd
  <p role="status" id="notice"></p>
  <div id="dashboard" hidden>
   <div class="bar"><span>Sesi berlaku 20 menit</span><button id="reloadAdmin">↻ Muat ulang</button></div>
+  <button id="changeCode" type="button">Ganti Kode Akses</button>
   <h4 id="waiting"></h4><div id="requests"></div>
   <h4 id="active"></h4><div id="roster"></div>
  </div>
+</dialog>
+<dialog id="codeDialog" aria-labelledby="codeTitle">
+ <form id="codeForm">
+  <small>Koordinator</small><h3 id="codeTitle">Ganti Kode Akses</h3>
+  <label>Kode akses lama<input type="password" id="oldCode" autocomplete="current-password" autocapitalize="off" spellcheck="false" required maxlength="128"></label>
+  <label>Kode akses baru<input type="password" id="newCode" autocomplete="new-password" autocapitalize="off" spellcheck="false" required maxlength="128" aria-describedby="codeHint"></label>
+  <p id="codeHint">Gunakan 16–128 karakter. Beberapa kata dengan spasi boleh digunakan. Hindari spasi di awal dan akhir.</p>
+  <label>Konfirmasi kode akses baru<input type="password" id="repeatCode" autocomplete="new-password" autocapitalize="off" spellcheck="false" required maxlength="128"></label>
+  <p>Setelah disimpan, semua sesi koordinator berakhir. Masuk kembali dengan kode baru.</p>
+  <p id="codeStatus" role="alert"></p>
+  <div class="bar"><button type="button" id="cancelCode">Batal</button><button class="primary" type="submit">Simpan kode</button></div>
+ </form>
 </dialog>
 <dialog id="decision" aria-labelledby="decisionTitle">
  <h3 id="decisionTitle"></h3><p id="info"></p>
@@ -161,7 +178,45 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
 (()=>{
  const panel=$('panel'),confirmBox=$('decision'),login=$('login'),dash=$('dashboard'),notice=$('notice');
  let token='',expires=0,timer,seq=0,busy=false;
+ const codeDialog=$('codeDialog'),codeForm=$('codeForm'),codeStatus=$('codeStatus');
+ function resetCode(){
+  codeForm.reset();codeStatus.textContent='';
+  codeForm.querySelectorAll('input,button').forEach(n=>n.disabled=false);
+  if(codeDialog.open)codeDialog.close()
+ }
+ $('changeCode').onclick=()=>{if(token&&!busy){resetCode();codeDialog.showModal();$('oldCode').focus()}};
+ $('cancelCode').onclick=resetCode;
+ codeDialog.oncancel=e=>{e.preventDefault();if(!busy)resetCode()};
+ codeForm.onsubmit=async e=>{
+  e.preventDefault();
+  if(busy)return;
+  if(!token||Date.now()>=expires){end(true);return}
+  const current=$('oldCode').value.trim(),next=$('newCode').value,repeat=$('repeatCode').value;
+  if(!current){codeStatus.textContent='Masukkan kode lama.';return}
+  if(next.trim()!==next||Array.from(next).length<16||next.length>128){codeStatus.textContent='Gunakan 16–128 karakter tanpa spasi di awal atau akhir.';return}
+  if(/^[=']/.test(next)){codeStatus.textContent='Jangan awali kode dengan tanda sama dengan atau petik tunggal.';return}
+  if(next!==repeat){codeStatus.textContent='Konfirmasi kode tidak cocok.';return}
+  if(next===current){codeStatus.textContent='Pilih kode baru yang berbeda dari kode lama.';return}
+  const turn=++seq;
+  toggle(true);codeForm.querySelectorAll('input,button').forEach(n=>n.disabled=true);
+  codeStatus.textContent='Menyimpan kode…';
+  try{
+   const result=await send({action:'changeCode',token,current,next,repeat});
+   if(turn!==seq)return;
+   if(result.code==='expired'){end(true);return}
+   if(result.code==='changed'){
+    end(true);notice.textContent='Kode berhasil diganti. Masuk kembali dengan kode baru.';return
+   }
+   $('oldCode').value='';
+   codeStatus.textContent=result.code==='wrong'?'Kode akses lama salah.':result.message||'Perubahan belum dapat dipastikan. Periksa kode di tab Akses pada lembar privat.';
+  }catch{
+   if(turn===seq){end(true);notice.textContent='Koneksi terputus. Periksa kode di tab Akses pada lembar privat sebelum masuk lagi.'}
+  }finally{
+   if(turn===seq){toggle(false);codeForm.querySelectorAll('input,button').forEach(n=>n.disabled=false);$('oldCode').focus()}
+  }
+ };
  const clear=()=>{
+  resetCode();
   login.reset();dash.hidden=true;login.hidden=false;
   $('signout').textContent='Tutup';$('requests').replaceChildren();$('roster').replaceChildren();
   $('yes').onclick=null;$('info').textContent='';notice.textContent='';
