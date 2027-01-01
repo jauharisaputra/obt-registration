@@ -32,6 +32,8 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 #switchView{display:none}#fileStatus:not(:empty){font-size:14px;margin-bottom:14px}
 @media(max-width:760px){.tools h1{display:none}.tools .bar{width:100%}.tools button{flex:auto;font-size:13px;padding:11px 4px}.tools{padding:12px 0}#switchView{display:flex}#chart{border-radius:14px}}
 @media print{@page{size:landscape;margin:6mm}header,.tools,footer,#fileStatus,details,#chart g[role="button"]{display:none}#chart{box-shadow:none}#chart>svg{max-height:95vh}main{width:100%}}
+#fileStatus:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:10px;background:white;border-radius:10px}
+#fileStatus a{padding:8px 0;font-weight:600}#fileStatus button{padding:8px 12px}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
@@ -274,6 +276,7 @@ function renderChart(){
  }
 }
 function draw(data){
+ resetFiles();
  chartRows=data.filter(r=>r[0]&&r[1]);
  openings=chartRows.filter(r=>!r[2]).map(r=>JSON.stringify(r.slice(0,2)));
  const count=new Set(chartRows.filter(r=>r[2]).map(r=>r[2].toLowerCase().replace(/\s+/g,' '))).size;
@@ -283,8 +286,8 @@ function draw(data){
 $('switchView').onclick=()=>{compact=!compact;renderChart()};
 mobileView.addEventListener('change',()=>{if(last)renderChart()});
 // A single JPEG XObject on a page sized to the complete roster.
-async function pdfOf(jpg,width,height){
- const bytes=new Uint8Array(await jpg.arrayBuffer()),chunks=[],offsets=[0],encoder=new TextEncoder();
+function pdfOf(bytes,width,height){
+ const chunks=[],offsets=[0],encoder=new TextEncoder();
  let length=0;
  const add=s=>{const a=typeof s==='string'?encoder.encode(s):s;chunks.push(a);length+=a.length};
  const object=(id,body)=>{offsets[id]=length;add(id+' 0 obj\n'+body+'\nendobj\n')};
@@ -306,30 +309,118 @@ async function pdfOf(jpg,width,height){
 function enableExport(ok){
  for(const b of document.querySelectorAll('[data-format],#switchView'))b.disabled=!ok||exporting
 }
-async function downloadChart(format){
+// Draw the chart's own SVG primitives without loading an image or waiting for a decoder.
+function rasterChart({xml,W,H},scale){
+ const doc=new DOMParser().parseFromString(xml,'image/svg+xml');
+ if(doc.querySelector('parsererror'))throw Error('SVG');
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);
+ const ctx=canvas.getContext('2d',{alpha:false});
+ ctx.scale(canvas.width/W,canvas.height/H);
+ ctx.lineCap='round';ctx.lineJoin='round';
+ const gradients=new Map();
+ for(const grad of doc.querySelectorAll('linearGradient')){
+  gradients.set(grad.id,Array.from(grad.children,n=>n.getAttribute('stop-color')))
+ }
+ function paint(node,inheritFill='black',inheritStroke='none'){
+  const attr=k=>node.getAttribute(k),n=k=>Number(attr(k));
+  const fill=attr('fill')||inheritFill,stroke=attr('stroke')||inheritStroke;
+  const x=n('x'),y=n('y'),w=attr('width')==='100%'?W:n('width'),h=attr('height')==='100%'?H:n('height');
+  const tag=node.localName;
+  ctx.save();
+  if(attr('opacity'))ctx.globalAlpha=n('opacity');
+  if(attr('stroke-width'))ctx.lineWidth=n('stroke-width');
+  if(attr('stroke-dasharray')&&attr('stroke-dasharray')!=='none')ctx.setLineDash(attr('stroke-dasharray').split(' ').map(Number));
+  if(tag==='g'){
+   if(attr('transform')){
+    const [tx,ty,k]=attr('transform').match(/-?[\d.]+/g).map(Number);
+    ctx.translate(tx,ty);ctx.scale(k,k)
+   }
+   for(const child of node.children)paint(child,fill,stroke)
+  }else if(tag==='text'){
+   ctx.fillStyle=fill;ctx.textAlign=({start:'left',middle:'center',end:'right'})[attr('text-anchor')]||'left';
+   ctx.font=attr('font-weight')+' '+n('font-size')+'px Arial,sans-serif';
+   if('letterSpacing' in ctx)ctx.letterSpacing=n('letter-spacing')+'px';
+   ctx.fillText(node.textContent,x,y)
+  }else if(tag!=='defs'){
+   const p=tag==='path'?new Path2D(attr('d')):new Path2D();
+   if(tag==='rect'){
+    const r=n('rx');
+    if(!r)p.rect(x,y,w,h);
+    else{
+     p.moveTo(x+r,y);p.arcTo(x+w,y,x+w,y+h,r);p.arcTo(x+w,y+h,x,y+h,r);
+     p.arcTo(x,y+h,x,y,r);p.arcTo(x,y,x+w,y,r);p.closePath()
+    }
+   }else if(tag==='circle')p.arc(n('cx'),n('cy'),n('r'),0,2*Math.PI);
+   else if(tag==='ellipse')p.ellipse(n('cx'),n('cy'),n('rx'),n('ry'),0,0,2*Math.PI);
+   if(fill!=='none'){
+    if(fill.startsWith('url(#')){
+     const colors=gradients.get(fill.slice(5,-1));
+     if(tag==='path')ctx.fillStyle=colors[0];
+     else{
+      const gradient=ctx.createLinearGradient(x,y,x+w,y+h*.4);
+      gradient.addColorStop(0,colors[0]);gradient.addColorStop(1,colors[1]);ctx.fillStyle=gradient
+     }
+    }else ctx.fillStyle=fill;
+    ctx.fill(p)
+   }
+   if(stroke!=='none'){ctx.strokeStyle=stroke;ctx.stroke(p)}
+  }
+  ctx.restore()
+ }
+ for(const node of doc.documentElement.children)paint(node);
+ return canvas
+}
+const readyFiles=new Map();
+function resetFiles(){
+ for(const item of readyFiles.values())URL.revokeObjectURL(item.url);
+ readyFiles.clear();$('fileStatus').replaceChildren()
+}
+function prepareFile(format){
+ if(readyFiles.has(format))return readyFiles.get(format);
+ const fig=figure(),pdf=format==='pdf',phone=mobileView.matches||navigator.maxTouchPoints>0;
+ let scale=Math.min(phone?1.5:2.5,8192/fig.H,Math.sqrt((phone?4000000:11000000)/(fig.W*fig.H)));
+ for(let attempt=0;attempt<2;attempt++){
+  let canvas;
+  try{
+   canvas=rasterChart(fig,scale);
+   const raw=canvas.toDataURL(pdf?'image/jpeg':'image/png',.94);
+   if(!raw.startsWith(pdf?'data:image/jpeg;base64,':'data:image/png;base64,'))throw Error('encoding');
+   const str=atob(raw.split(',')[1]),bytes=new Uint8Array(str.length);
+   for(let i=0;i<str.length;i++)bytes[i]=str.charCodeAt(i);
+   const blob=pdf?pdfOf(bytes,canvas.width,canvas.height):new Blob([bytes],{type:'image/png'});
+   const item={blob,url:URL.createObjectURL(blob)};
+   readyFiles.set(format,item);return item
+  }catch(error){if(attempt)throw error;scale=Math.min(1,scale*.7)}
+  finally{if(canvas)canvas.width=canvas.height=1}
+ }
+}
+function downloadChart(format){
  if(!last||exporting)return;
- exporting=true;enableExport(false);
- const status=$('fileStatus');status.textContent='Menyiapkan '+format.toUpperCase()+'…';
- let src;
+ exporting=true;
+ const status=$('fileStatus');status.replaceChildren();
  try{
-  const {W,H,xml}=figure();
-  const scale=Math.min(2.5,8192/H,Math.sqrt(14000000/(W*H)));
-  const canvas=document.createElement('canvas');canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);
-  const image=new Image();
-  src=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}));
-  await new Promise((ok,no)=>{image.onload=ok;image.onerror=no;image.src=src});
-  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
-  const pdf=format==='pdf';
-  const bitmap=await new Promise((ok,no)=>canvas.toBlob(blob=>blob?ok(blob):no(Error()),pdf?'image/jpeg':'image/png',.97));
-  const file=pdf?await pdfOf(bitmap,canvas.width,canvas.height):bitmap;
-  const link=document.createElement('a');link.download='Skema-OBT-Melayu-Sambas-'+new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'})+'.'+format;
-  const fileURL=URL.createObjectURL(file);link.href=fileURL;document.body.append(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(fileURL),90000);
-  status.textContent='Berkas siap. Jika unduhan tidak dimulai, ';
-  const retry=el('a','','buka '+format.toUpperCase());retry.href=fileURL;retry.target='_blank';retry.rel='noopener';status.append(retry);
-  setTimeout(()=>{if(retry.isConnected)status.replaceChildren()},85000);
- }catch{status.textContent='Unduhan gagal. Coba lagi atau buka halaman di Chrome.'}
- finally{if(src)URL.revokeObjectURL(src);exporting=false;enableExport(true)}
+  const {url,blob}=prepareFile(format);
+  const filename='Skema-OBT-Melayu-Sambas-'+new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'})+'.'+format;
+  const save=el('a','','Unduh lagi');save.href=url;save.download=filename;
+  const view=el('a','','Buka '+format.toUpperCase());view.href=url;view.target='_blank';view.rel='noopener';
+  status.append('Berkas siap.',save,view);
+  save.click();
+  try{if(navigator.share&&navigator.canShare&&window.File){
+   const file=new File([blob],filename,{type:blob.type});
+   if(navigator.canShare({files:[file]})){
+    const share=el('button','','Bagikan');
+    share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(err){if(err.name!=='AbortError')share.textContent='Coba bagikan lagi'}};
+    status.append(share)
+   }
+  }}catch{/* Browser ini hanya mendukung unduhan biasa. */}
+ }catch{
+  status.replaceChildren('Ekspor gagal. ');
+  const printBtn=el('button','','Cetak / Simpan PDF');printBtn.onclick=()=>window.print();status.append(printBtn);
+  const vector=el('a','','Unduh gambar SVG');
+  vector.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(figure().xml);
+  vector.download='Skema-OBT-Melayu-Sambas.svg';status.append(vector)
+ }finally{exporting=false;enableExport(true)}
 }
 for(const btn of document.querySelectorAll('[data-format]'))btn.onclick=()=>downloadChart(btn.dataset.format);
 let sending=false;
