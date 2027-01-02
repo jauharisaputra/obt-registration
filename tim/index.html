@@ -34,6 +34,16 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 @media print{@page{size:landscape;margin:6mm}header,.tools,footer,#fileStatus,details,#chart g[role="button"]{display:none}#chart{box-shadow:none}#chart>svg{max-height:95vh}main{width:100%}}
 #fileStatus:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:10px;background:white;border-radius:10px}
 #fileStatus a{padding:8px 0;font-weight:600}#fileStatus button{padding:8px 12px}
+#modal{width:min(590px,96%);padding:clamp(15px,4vw,26px)}
+.terms{background:#eff6fa;color:#173951;border:1px solid #cfe1ee;border-radius:14px;padding:16px;font-size:14px;line-height:1.55}
+.terms h4{font-size:17px;margin:0}.terms p{margin:6px 0;color:#35556a}.terms ol{padding-left:21px;margin:12px 0}.terms li+li{margin-top:10px}
+.terms li::marker{font-weight:bold;color:#08685e}
+#request .consent{font-size:14px;align-items:flex-start;margin:16px 0}
+#request .bar{flex-wrap:wrap}#request .bar button{padding:11px}
+.contactLine{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.whats,.contactLine button{font-size:14px;padding:9px 11px;border-radius:9px}
+.whats{background:#ddf6e6;color:#085631;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.editWA{width:100%}.editWA button{display:inline-block;margin:0 6px 6px 0}.editWA input{font-size:16px}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
@@ -53,7 +63,23 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 <div id="join"><label>Nomor WhatsApp<input type="tel" id="wa" placeholder="08… atau +628…" autocomplete="tel" maxlength="22"></label>
 <label>Posisi yang diminati<select id="position"></select></label>
 <input id="website" type="text" hidden tabindex="-1" autocomplete="off">
-<label class="consent"><input id="consent" type="checkbox">Saya setuju nama dan peran ditampilkan di bagan bila disetujui. Nomor WhatsApp hanya untuk koordinator.</label></div>
+<div class="terms" aria-labelledby="termsTitle">
+<h4 id="termsTitle">Syarat dan komitmen anggota</h4>
+<p>Proyek Oral Bible Translation (OBT) Bahasa Melayu Sambas</p>
+<ol>
+<li><strong>Pelatihan penuh.</strong> Bersedia mengikuti seluruh rangkaian pelatihan selama satu bulan penuh, 1–28 Februari 2027.</li>
+<li><strong>Kontrak satu tahun.</strong> Bersedia menjalani kontrak awal selama satu tahun. Setelah kontrak berakhir, kedua pihak dapat menyepakati perpanjangan.</li>
+<li><strong>Jam kerja.</strong> Bekerja Senin–Jumat, pukul 09.00–17.00 WIB. Hadir tepat waktu dan segera memberi tahu koordinator jika berhalangan.</li>
+<li><strong>Kerja sama tim.</strong> Mengikuti ritme kerja, pembagian tugas, dan prioritas tim. Berkoordinasi saat menerjemahkan, merekam, memeriksa, dan merevisi hasil kerja sesuai peran.</li>
+<li><strong>Kekompakan dan solidaritas.</strong> Saling membantu, menghargai pendapat, menerima masukan, dan menyelesaikan perbedaan melalui diskusi.</li>
+<li><strong>Profesionalisme dan mutu.</strong> Menuntaskan tugas sesuai tenggat, melaporkan kemajuan dan kendala, serta menjaga ketepatan makna dan kewajaran bahasa Melayu Sambas.</li>
+<li><strong>Kerahasiaan.</strong> Menjaga naskah, rekaman, data anggota, dan materi internal. Meminta izin sebelum membagikannya di luar tim.</li>
+<li><strong>Insentif atau gaji.</strong> Tim memberikan insentif atau gaji sesuai peran dan tanggung jawab masing-masing anggota. Rinciannya disepakati dalam kontrak kerja.</li>
+</ol>
+<p>Pendaftaran ini menyatakan kesediaan awal. Penandatanganan kontrak dilakukan secara terpisah.</p>
+</div>
+<label class="consent"><input id="commitment" type="checkbox">Saya telah membaca dan menyetujui seluruh syarat, termasuk pelatihan penuh pada Februari 2027 dan komitmen kontrak awal satu tahun.</label>
+<label class="consent"><input id="consent" type="checkbox">Saya setuju nama dan peran ditampilkan di bagan bila disetujui. Koordinator dapat menghubungi saya melalui WhatsApp untuk pendaftaran dan koordinasi tim. Nomor saya tidak ditampilkan di bagan publik.</label></div>
 <p id="leave">Pilih kontak koordinator di WhatsApp untuk menyampaikan permintaan keluar. Koordinator akan memeriksa permintaan dan memperbarui bagan.</p></div>
 <p role="status" id="feedback"></p><div class="bar"><button type="button" id="closeForm" onclick="modal.close()">Batal</button><button id="send" class="primary">Kirim pendaftaran</button></div></form></dialog>
 <dialog id="panel" aria-labelledby="panelTitle">
@@ -281,7 +307,8 @@ function draw(data){
  openings=chartRows.filter(r=>!r[2]).map(r=>JSON.stringify(r.slice(0,2)));
  const count=new Set(chartRows.filter(r=>r[2]).map(r=>r[2].toLowerCase().replace(/\s+/g,' '))).size;
  $('stats').replaceChildren(...[count,count+openings.length,openings.length].map(n=>el('b','',n)));
- renderChart();enableExport(true)
+ renderChart();enableExport(true);
+ if(!last&&location.hash==='#daftar'&&!document.querySelector('dialog[open]'))openForm()
 }
 $('switchView').onclick=()=>{compact=!compact;renderChart()};
 mobileView.addEventListener('change',()=>{if(last)renderChart()});
@@ -429,13 +456,13 @@ function openForm(pos,exit=false){
  leaving=exit;$('request').reset();$('title').textContent=exit?'Ajukan keluar':'Gabung tim OBT';
  const empty=!exit&&!openings.length;
  $('fields').hidden=empty;$('join').hidden=exit;$('leave').hidden=!exit;
- $('wa').required=$('consent').required=$('position').required=!exit;
+ $('commitment').required=$('wa').required=$('consent').required=$('position').required=!exit;
  $('feedback').className='';$('feedback').textContent=empty?'Belum ada posisi kosong. Periksa kembali saat posisi dibuka.':'';
  $('position').replaceChildren(...[...new Set(openings)].map(p=>new Option(JSON.parse(p).join(' — '),p)));
  if(pos)$('position').value=pos;
  $('closeForm').textContent=empty?'Tutup':'Batal';$('send').hidden=empty;
  $('send').textContent=exit?'Buka WhatsApp ↗':'Kirim pendaftaran';
- $('modal').showModal()
+ $('modal').showModal();$('modal').scrollTop=0
 }
 $('modal').oncancel=e=>{if(sending)e.preventDefault()};
 $('request').onsubmit=async e=>{
@@ -451,12 +478,13 @@ $('request').onsubmit=async e=>{
  sending=true;$('send').disabled=$('closeForm').disabled=true;feedback.textContent='Mengirim pendaftaran…';
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),35000);
  try{
-  const res=await fetch(apiURL,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,setuju:$('consent').checked?'ya':''})});
+  const res=await fetch(apiURL,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,syarat:$('commitment').checked?'OBT-2027-02-v1':'',setuju:$('consent').checked?'ya':''})});
   const {code}=await res.json();
   if(code==='received'){
    $('request').reset();$('fields').hidden=true;$('send').hidden=true;$('closeForm').textContent='Selesai';$('title').textContent='Menunggu persetujuan';
    feedback.className='ok';feedback.textContent='Pengajuan untuk '+tim+' — '+peran+' sudah tercatat. Nama akan muncul setelah koordinator menyetujui pendaftaran.';
   }else if(code==='full'){feedback.textContent='Posisi ini sudah terisi. Tutup formulir lalu pilih posisi lain.';refresh()}
+  else if(code==='terms')feedback.textContent='Baca dan setujui syarat terbaru. Muat ulang halaman jika syarat belum muncul.';
   else if(code==='invalid')feedback.textContent='Periksa nama, nomor WhatsApp, dan persetujuan.';
   else if(code==='limit')feedback.textContent='Antrean penuh. Hubungi koordinator.';
   else throw Error()
@@ -578,7 +606,7 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
   if(busy)return;
   if(action!=='login'&&(!token||Date.now()>=expires)){end(true);return}
   const turn=++seq,change=!['login','list'].includes(action);
-  toggle(true);notice.textContent=change?'Menyimpan keputusan…':'Memeriksa akses dan memuat data…';
+  toggle(true);notice.textContent=action==='contact'?'Menyimpan nomor…':change?'Menyimpan keputusan…':'Memeriksa akses dan memuat data…';
   try{
    const result=await send({action,token,...extra});
    if(turn!==seq){if(result.token)send({action:'logout',token:result.token}).catch(()=>{});return}
@@ -593,7 +621,7 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
     login.hidden=true;dash.hidden=false;$('signout').textContent='Keluar'
    }
    drawAdmin(result.data);
-   notice.textContent=change?'Keputusan tersimpan.':'';
+   notice.textContent=action==='contact'?'Nomor WhatsApp tersimpan.':change?'Keputusan tersimpan.':'';
    if(change){panel.scrollTop=0;refresh()}
   }catch{if(turn===seq)notice.textContent=change?'Status belum pasti. Muat ulang sebelum mengulangi tindakan.':'Koneksi gagal. Silakan coba lagi.'}
   finally{if(turn===seq){toggle(false);if(!token)$('pass').focus();else if(direct)openChange()}}
@@ -611,12 +639,41 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
   const box=el('article'),buttons=el('div','controls');
   box.append(el('strong','',name),el('div','role',detail),buttons);$(root).append(box);return buttons
  }
- function drawAdmin({pending,members}){
+ function contactLine(parent,number,memberRows){
+  const line=el('div','contactLine');
+  const wa=String(number||'').replace(/[ ()-]/g,'').replace(/^\+/,'').replace(/^0/,'62');
+  const valid=/^628\d{7,12}$/.test(wa);
+  if(valid){
+   const link=el('a','whats','WhatsApp +'+wa+' ↗');
+   link.href='https://wa.me/'+wa;link.target='_blank';link.rel='noopener noreferrer';line.append(link)
+  }else line.append(el('span','role','Nomor WhatsApp belum tersedia.'));
+  if(memberRows){
+   const edit=el('button','plain',valid?'Ubah nomor':'Tambah nomor'),form=el('form','editWA'),label=el('label','','Nomor WhatsApp anggota'),input=el('input');
+   input.type='tel';input.autocomplete='off';input.required=true;input.maxLength=22;input.placeholder='08… atau +628…';
+   label.append(input);
+   const save=el('button','primary','Simpan nomor'),cancel=el('button','','Batal'),error=el('div','role');
+   cancel.type='button';error.setAttribute('role','alert');
+   form.append(label,cancel,save,error);form.hidden=true;
+   edit.onclick=()=>{form.hidden=false;input.value=valid?'+'+wa:'';edit.hidden=true;input.focus()};
+   cancel.onclick=()=>{form.hidden=true;edit.hidden=false;input.value='';error.textContent=''};
+   form.onsubmit=e=>{
+    e.preventDefault();
+    const phone=input.value.trim().replace(/[ ()-]/g,'').replace(/^\+/,'').replace(/^0/,'62');
+    if(!/^628\d{7,12}$/.test(phone)){error.textContent='Gunakan nomor 08… atau +628… yang valid.';return}
+    run('contact',{wa:phone,selection:JSON.stringify(memberRows)})
+   };
+   line.append(edit,form)
+  }
+  parent.before(line)
+ }
+ function drawAdmin({pending,members,phones={}}){
   $('requests').replaceChildren();$('roster').replaceChildren();
   $('waiting').textContent='Menunggu persetujuan ('+pending.length+')';
   if(!pending.length)$('requests').textContent='Belum ada pendaftaran baru.';
-  for(const [id,time,name,wa,team,role] of pending){
-   const pos=team+' · '+role,c=card('requests',name,pos+' • +'+wa+' • '+time);
+  for(const [id,time,name,wa,team,role,,,agreement] of pending){
+   const pos=team+' · '+role,c=card('requests',name,pos+' • '+time);
+   contactLine(c,wa);
+   c.before(el('div','role',agreement==='OBT-2027-02-v1'?'Syarat Februari 2027 disetujui':'Persetujuan syarat terbaru belum tercatat.'));
    actionButton(c,'Setujui',name+' akan tampil di bagan sebagai '+pos+'. Nomor WhatsApp tetap privat.','approve',{id});
    actionButton(c,'Tolak','Tolak pengajuan '+name+' untuk '+pos+'? Bagan tetap sama.','reject',{id})
   }
@@ -628,6 +685,10 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
   $('active').textContent='Anggota aktif ('+grouped.size+')';
   for(const rows of grouped.values()){
    const name=rows[0][3],position=r=>r[1]+' · '+r[2],c=card('roster',name,rows.map(position).join(' / '));
+   const nums=[...new Set(rows.map(a=>phones[a[0]]).filter(Boolean))];
+   if(nums.length>1){
+    for(const row of rows){c.before(el('div','role',position(row)));contactLine(c,phones[row[0]],[row])}
+   }else contactLine(c,nums[0],rows);
    function remove(label,selected){
     actionButton(c,label,name+'\n'+selected.map(position).join('\n')+'\nPosisi yang dilepas akan dibuka kembali. Kode akses koordinator tidak berubah.','remove',{selection:JSON.stringify(selected)})
    }
