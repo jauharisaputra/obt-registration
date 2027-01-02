@@ -56,10 +56,23 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 #bench article{border-left:4px solid #b87e1a}
 #bench select{max-width:100%;min-width:0;width:100%;font-size:15px}
 #bench .controls{max-width:100%}
+#letterOpen{background:#e1f3ed;color:#0d564c;margin-top:15px;border:1px solid #badbd0}
+#letter{width:min(680px,96%);padding:clamp(16px,4vw,28px)}
+#letter h3{margin-top:12px}#letter p{margin:12px 0}
+#letterText{font-size:15px;line-height:1.55;padding:16px;background:#f1f6fa;border-radius:12px;overflow-wrap:anywhere}
+#letterText ol{margin:10px 0;padding-left:21px}#letterText li+li{margin-top:9px}
+#letter .letterGuide{background:#fffaed;color:#60420e;border-left:3px solid #d9a335;padding:12px}
+.letterFields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.letterFields label{min-width:0;margin:0}
+#letterCanvas{width:100%;height:auto;border:1px solid #cddce2}
+#letterStatus{display:flex;gap:20px}#letterStatus a{font-weight:bold}
+.letterActions{flex-wrap:wrap}.letterActions button{flex:auto}
+@media(max-width:600px){.letterFields{grid-template-columns:1fr}#letterOpen{width:100%}#letter input{min-width:0;appearance:none}}
+@media print{#letterOpen{display:none}}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
 <main>
+<button id="letterOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 2h10l5 5v15H5zM14 2v6h6M8 12h9M8 16h6"/></svg>Surat Pernyataan</button>
 <section class="tools"><h1>Bagan tim</h1><div class="bar">
 <button id="switchView" disabled>Bagan utuh</button>
 <button data-format="png" disabled>Unduh PNG</button>
@@ -71,6 +84,23 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 <div id="standbyBar"><div><strong>Peserta cadangan</strong><p>Mulai bekerja hanya setelah anggota aktif keluar dan koordinator menunjuk pengganti.</p></div><button class="primary" id="reserveBtn" disabled>Daftar cadangan</button></div>
 <footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button><button id="admin">Koordinator</button></div></footer>
 <details><summary>Panduan peran dan pengelolaan</summary><p>Exegete mendampingi penerjemah dalam memahami teks. MTT (Mother Tongue Translator) menerjemahkan ke bahasa ibu. Back Translator menerjemahkan kembali hasil terjemahan untuk diperiksa.</p><p>Gunakan panel Koordinator untuk menyetujui atau menolak pendaftaran dan mengeluarkan anggota. Untuk perubahan struktur, koordinator dapat <a id="manage" target="_blank" rel="noopener">mengelola bagan</a>. Isi nama untuk menempati posisi atau kosongkan nama dan keterangan jika anggota keluar. Tambahkan baris untuk posisi baru. Nama yang sama dihitung satu orang. Seluruh isi sumber data bersifat publik.</p></details></main>
+<dialog id="letter" aria-labelledby="letterHeading">
+<div class="bar"><small>OBT Melayu Sambas</small><button type="button" id="letterClose">Tutup</button></div>
+<h3 id="letterHeading">Surat Pernyataan</h3>
+<p>Pilih nama untuk mengisi status dan peran dari bagan. Pilih lembar kosong jika ingin mengisinya dengan tulisan tangan.</p>
+<form id="letterForm" autocomplete="off">
+<label>Nama anggota<select id="letterMember"><option value="">Lembar kosong</option></select></label>
+<div class="letterFields">
+<label>Tempat penandatanganan<input id="letterPlace" maxlength="48" placeholder="Contoh: Sambas"></label>
+<label>Tanggal penandatanganan<input type="date" id="letterDate"></label>
+</div>
+<p>Tempat dan tanggal boleh diisi setelah dicetak. Surat dibuat di perangkat ini. Data isian tidak dikirim ke server.</p>
+<div id="letterText"></div>
+<p class="letterGuide"><strong>Sebelum menandatangani</strong><br>Periksa setiap pernyataan. Tanda tangani hanya jika isinya sesuai dengan keadaan Anda. Cetak di kertas A4, tempelkan meterai asli Rp10.000 yang belum dipakai, lalu bubuhkan tanda tangan melintasi meterai dan kertas. Cantumkan tempat dan tanggal lengkap.</p>
+<div class="bar letterActions"><button type="submit" class="primary">Unduh PDF A4</button><button type="button" id="letterPreview">Pratinjau surat</button></div>
+<p role="status" id="letterStatus"></p>
+<canvas id="letterCanvas" hidden aria-label="Pratinjau surat satu halaman A4"></canvas>
+</form></dialog>
 <dialog id="modal" aria-labelledby="title"><form id="request">
 <h3 id="title"></h3><div id="fields"><label>Nama lengkap<input required maxlength="80" minlength="2" id="person" autocomplete="name"></label>
 <div id="join"><label>Nomor WhatsApp<input type="tel" id="wa" placeholder="08… atau +628…" autocomplete="tel" maxlength="22"></label>
@@ -358,6 +388,7 @@ function draw(data){
  const count=new Set(chartRows.filter(r=>r[2]).map(r=>r[2].toLowerCase().replace(/\s+/g,' '))).size;
  $('stats').replaceChildren(...[count,count+openings.length,openings.length].map(n=>el('b','',n)));
  renderChart();enableExport(true);
+ if($('letter').open&&window.openTeamLetter)window.openTeamLetter();
  if(!last&&!document.querySelector('dialog[open]')){
   if(location.hash==='#cadangan')openForm(standbyPos);
   else if(location.hash==='#daftar')openForm()
@@ -366,13 +397,13 @@ function draw(data){
 $('switchView').onclick=()=>{compact=!compact;renderChart()};
 mobileView.addEventListener('change',()=>{if(last)renderChart()});
 // A single JPEG XObject on a page sized to the complete roster.
-function pdfOf(bytes,width,height){
+function pdfOf(bytes,width,height,a4=false){
  const chunks=[],offsets=[0],encoder=new TextEncoder();
  let length=0;
  const add=s=>{const a=typeof s==='string'?encoder.encode(s):s;chunks.push(a);length+=a.length};
  const object=(id,body)=>{offsets[id]=length;add(id+' 0 obj\n'+body+'\nendobj\n')};
- const pageW=842,pageH=Math.max(595,Math.ceil(810*height/width)+32);
- const h=810*height/width;
+ const pageW=a4?595.28:842,pageH=a4?841.89:Math.max(595,Math.ceil(810*height/width)+32);
+ const h=a4?pageH:810*height/width;
  add('%PDF-1.4\n%âãÏÓ\n');
  object(1,'<< /Type /Catalog /Pages 2 0 R >>');
  object(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
@@ -380,7 +411,7 @@ function pdfOf(bytes,width,height){
  offsets[4]=length;
  add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+width+' /Height '+height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+bytes.length+' >>\nstream\n');
  add(bytes);add('\nendstream\nendobj\n');
- const stream='q\n810 0 0 '+h.toFixed(3)+' 16 '+((pageH-h)/2).toFixed(3)+' cm\n/Im0 Do\nQ\n';
+ const stream='q\n'+(a4?pageW:810)+' 0 0 '+h.toFixed(3)+(a4?' 0 ':' 16 ')+((pageH-h)/2).toFixed(3)+' cm\n/Im0 Do\nQ\n';
  object(5,'<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
  const xref=length;
  add('xref\n0 6\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
@@ -809,5 +840,130 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
    remove(rows.length>1?'Keluarkan dari semua peran':'Keluarkan',rows)
   }
  }
+})();
+;(()=>{
+ const dialog=$('letter'),member=$('letterMember'),place=$('letterPlace'),date=$('letterDate'),canvas=$('letterCanvas'),status=$('letterStatus');
+ const statements=[
+  'Saya bergabung dalam proyek ini atas kehendak sendiri, dalam keadaan sadar, tanpa paksaan, tekanan, atau ancaman dari pihak mana pun.',
+  'Saya memahami bahwa bahan yang diterjemahkan adalah Alkitab. Keikutsertaan saya dalam proyek ini murni untuk pekerjaan penerjemahan lisan ke dalam bahasa Melayu Sambas secara profesional.',
+  'Dalam pelaksanaan tugas saya, tidak ada unsur penyebaran agama tertentu. Saya tidak menggunakan kegiatan proyek untuk mengajak, membujuk, atau memaksa siapa pun menganut atau berpindah agama.',
+  'Saya menghormati keyakinan setiap orang, menjaga kerahasiaan naskah dan rekaman, serta bekerja sama dengan tim untuk menjaga ketepatan makna dan kewajaran bahasa terjemahan.'
+ ];
+ const closeText='Saya telah membaca dan memahami seluruh isi surat ini. Saya membuat pernyataan ini dengan sebenar-benarnya dan menandatanganinya secara sukarela.';
+ let people=[],fileUrl='',preview=false;
+ function roster(){
+  const map=new Map();
+  for(const [team,role,name] of chartRows){
+   if(!name)continue;
+   const key=name.toLowerCase().replace(/\s+/g,' ');
+   if(!map.has(key))map.set(key,{name,type:'Anggota aktif',roles:[]});
+   map.get(key).roles.push(team+' - '+role)
+  }
+  return [...map.values(),...reserves.map(r=>({name:r[2],type:'Peserta cadangan',roles:['Cadangan - menunggu penugasan']}))]
+ }
+ function selected(){return people[member.value]||{name:'',type:'',roles:[]}}
+ function wording(){
+  const arr=statements.slice();
+  if(selected().type==='Peserta cadangan')arr.splice(1,0,'Sebagai peserta cadangan, saya baru mulai bekerja setelah anggota aktif keluar dan koordinator menunjuk saya sebagai pengganti.');
+  return arr
+ }
+ function discard(){
+  if(fileUrl)URL.revokeObjectURL(fileUrl);
+  fileUrl='';status.replaceChildren()
+ }
+ function openLetter(){
+  if(dialog.open)return;
+  $('letterForm').reset();people=roster();
+  member.replaceChildren(new Option('Lembar kosong',''),...people.map((p,i)=>new Option(p.name+' — '+p.type,String(i))));
+  preview=false;canvas.hidden=true;$('letterPreview').textContent='Pratinjau surat';
+  dialog.showModal();update();dialog.scrollTop=0
+ }
+ function update(){
+  discard();
+  const person=selected(),box=$('letterText'),list=el('ol');
+  for(const item of wording())list.append(el('li','',item));
+  box.replaceChildren(el('strong','',person.name?person.roles.join(' / '):'Isi pernyataan'),list,el('div','',closeText));
+  if(preview)guardedPaint()
+ }
+ function paint(){
+  const p=selected(),W=595.28,H=841.89,S=3;
+  canvas.width=Math.round(W*S);canvas.height=Math.round(H*S);
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.scale(S,S);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  const navy='#132e49',ink='#1d2c3e',teal='#096453',light='#9baebb',L=55,R=W-L;
+  function text(value,x,y,size=11.5,weight=400,color=ink,align='left',max=490){
+   ctx.font=weight+' '+size+'px Arial,sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.fillText(value,x,y,max)
+  }
+  function rule(x,y,end,color=light,width=.65){
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.moveTo(x,y);ctx.lineTo(end,y);ctx.stroke()
+  }
+  function paragraph(value,x,y,width,size,step,weight=400){
+   for(const line of linesOf(value,width,size,weight)){text(line,x,y,size,weight,ink,'left',width);y+=step}
+   return y
+  }
+  text('ORAL BIBLE TRANSLATION  /  OBT',L,44,10,700,teal);
+  text('BAHASA MELAYU SAMBAS',R,44,10,700,navy,'right');rule(L,56,R,teal,1.8);
+  text('SURAT PERNYATAAN',W/2,94,20,700,navy,'center');
+  text('Keikutsertaan Sukarela dalam Proyek Penerjemahan Lisan Alkitab',W/2,115,12,700,navy,'center');
+  text('Saya yang bertanda tangan di bawah ini',L,150);
+  let y=176;
+  for(const [label,val] of [['Nama lengkap',p.name],['Status',p.type],['Tim dan peran',p.roles.join(' / ')]]){
+   text(label,L,y,11,700,navy);text(':',L+101,y);
+   if(val)y=paragraph(val,L+115,y,R-L-115,11.5,15)+7;
+   else{rule(L+115,y+2,R);y+=25}
+  }
+  y+=11;rule(L,y-5,R);
+  text('Dengan ini saya menyatakan hal-hal berikut.',L,y+16);
+  y+=42;
+  const start=y,items=wording();
+  let size=11.5,step=16;
+  function required(){return items.reduce((sum,t)=>sum+linesOf(t,R-L-22,size,400).length*step+9,0)+linesOf(closeText,R-L,size,400).length*step}
+  while(size>9.5&&start+required()>637){size-=.25;step-=.5}
+  if(start+required()>637)throw Error('Isi terlalu panjang untuk satu halaman. Gunakan lembar kosong untuk menulis rincian peran.');
+  items.forEach((v,i)=>{text((i+1)+'.',L,y,size,700,teal);y=paragraph(v,L+22,y,R-L-22,size,step)+9});
+  y=paragraph(closeText,L,y,R-L,size,step);
+  const city=place.value.trim()||'..............................';
+  const day=date.value?new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date.value+'T12:00:00')):'..............................';
+  text(city+', '+day,411,650,11,400,ink,'center',258);
+  text('Yang menyatakan,',411,670,11.5,400,ink,'center');
+  ctx.strokeStyle='#87949d';ctx.lineWidth=.7;ctx.setLineDash([3,3]);ctx.strokeRect(304,685,94,78);ctx.setLineDash([]);
+  text('Tempel meterai',351,720,9,400,'#64737e','center');
+  text('Rp10.000',351,734,10,700,'#64737e','center');
+  if(p.name)text(p.name,411,786,11.5,700,ink,'center',248);
+  else rule(300,786,522,ink);
+ }
+ function guardedPaint(){
+  try{paint();canvas.hidden=!preview;return true}
+  catch(err){canvas.hidden=true;status.textContent=err.message;return false}
+ }
+ $('letterOpen').onclick=openLetter;
+ $('letterClose').onclick=()=>dialog.close();
+ dialog.onclose=()=>{discard();$('letterForm').reset();canvas.width=1;canvas.hidden=true;people=[];member.replaceChildren();$('letterText').replaceChildren();if(location.hash==='#surat')history.replaceState(null,'',location.pathname+location.search)};
+ member.onchange=update;
+ for(const input of [date,place])input.oninput=()=>{discard();if(preview)guardedPaint()};
+ $('letterPreview').onclick=()=>{
+  preview=!preview;canvas.hidden=!preview;$('letterPreview').textContent=preview?'Tutup pratinjau':'Pratinjau surat';
+  if(preview&&guardedPaint())canvas.scrollIntoView({block:'start'})
+ };
+ $('letterForm').onsubmit=e=>{
+  e.preventDefault();discard();
+  if(!guardedPaint())return;
+  try{
+   const raw=atob(canvas.toDataURL('image/jpeg',.96).split(',')[1]),bytes=new Uint8Array(raw.length);
+   for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i);
+   const pdf=pdfOf(bytes,canvas.width,canvas.height,true);
+   const url=URL.createObjectURL(pdf);fileUrl=url;
+   const save=el('a','','Unduh kembali'),view=el('a','','Buka PDF');
+   save.download='Surat-Pernyataan-OBT-'+(selected().name||'Kosong').replace(/[^\p{L}\p{N}]+/gu,'-')+'.pdf';
+   save.href=view.href=url;view.target='_blank';view.rel='noopener';
+   status.append(save,view);save.click()
+  }catch{status.textContent='PDF belum dapat dibuat. Silakan coba kembali di Chrome.'}
+ };
+ window.openTeamLetter=()=>{
+  if(!dialog.open&&!document.querySelector('dialog[open]'))openLetter();
+  else if(dialog.open&&!member.value){people=roster();member.replaceChildren(new Option('Lembar kosong',''),...people.map((p,i)=>new Option(p.name+' — '+p.type,String(i))))}
+ };
+ if(location.hash==='#surat')openLetter();
+ window.addEventListener('hashchange',()=>{if(location.hash==='#surat')window.openTeamLetter()})
 })();
 </script></html>
