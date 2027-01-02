@@ -44,6 +44,12 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 .whats,.contactLine button{font-size:14px;padding:9px 11px;border-radius:9px}
 .whats{background:#ddf6e6;color:#085631;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
 .editWA{width:100%}.editWA button{display:inline-block;margin:0 6px 6px 0}.editWA input{font-size:16px}
+#invitation{margin:16px 0;padding:16px;border:1px solid #b5dfcf;border-radius:14px;background:#effbf5}
+#invitation h4{margin:0;color:#104941;font-size:18px}
+#invitation p{margin:8px 0 14px;color:#305747}
+#invitation a{display:block;background:#076650;color:white;border-radius:10px;text-align:center;text-decoration:none;font-weight:700;padding:13px 8px}
+#invitation button{width:100%;margin-top:8px}
+#inviteText{font-size:14px;margin-top:10px}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
@@ -81,7 +87,14 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 <label class="consent"><input id="commitment" type="checkbox">Saya telah membaca dan menyetujui seluruh syarat, termasuk pelatihan penuh pada Februari 2027 dan komitmen kontrak awal satu tahun.</label>
 <label class="consent"><input id="consent" type="checkbox">Saya setuju nama dan peran ditampilkan di bagan bila disetujui. Koordinator dapat menghubungi saya melalui WhatsApp untuk pendaftaran dan koordinasi tim. Nomor saya tidak ditampilkan di bagan publik.</label></div>
 <p id="leave">Pilih kontak koordinator di WhatsApp untuk menyampaikan permintaan keluar. Koordinator akan memeriksa permintaan dan memperbarui bagan.</p></div>
-<p role="status" id="feedback"></p><div class="bar"><button type="button" id="closeForm" onclick="modal.close()">Batal</button><button id="send" class="primary">Kirim pendaftaran</button></div></form></dialog>
+<p role="status" id="feedback"></p>
+<div id="invitation" hidden>
+<h4>Grup Koordinasi Tim OBT Melayu Sambas</h4>
+<p>Silakan segera bergabung untuk menerima informasi dan arahan dari koordinator.</p>
+<a id="joinGroup" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Gabung Grup WhatsApp ↗</a>
+<button type="button" id="copyGroup">Salin tautan grup</button>
+<input id="inviteText" aria-label="Tautan grup WhatsApp" readonly hidden>
+</div><div class="bar"><button type="button" id="closeForm" onclick="modal.close()">Batal</button><button id="send" class="primary">Kirim pendaftaran</button></div></form></dialog>
 <dialog id="panel" aria-labelledby="panelTitle">
  <div class="bar"><small>OBT Melayu Sambas</small><button id="signout">Tutup</button></div>
  <h3 id="panelTitle">Panel koordinator</h3>
@@ -450,10 +463,27 @@ function downloadChart(format){
  }finally{exporting=false;enableExport(true)}
 }
 for(const btn of document.querySelectorAll('[data-format]'))btn.onclick=()=>downloadChart(btn.dataset.format);
+function resetGroup(){
+ $('invitation').hidden=true;$('joinGroup').removeAttribute('href');
+ $('inviteText').value='';$('inviteText').hidden=true;$('copyGroup').textContent='Salin tautan grup'
+}
+$('modal').addEventListener('close',resetGroup);
+$('copyGroup').onclick=async()=>{
+ const url=$('joinGroup').getAttribute('href');
+ if(!url||$('invitation').hidden)return;
+ try{
+  await navigator.clipboard.writeText(url);
+  if($('joinGroup').getAttribute('href')===url)$('copyGroup').textContent='Tautan disalin'
+ }catch{
+  if($('joinGroup').getAttribute('href')!==url)return;
+  const input=$('inviteText');input.hidden=false;input.value=url;input.focus();input.select();
+  $('copyGroup').textContent='Tekan lama tautan untuk menyalin'
+ }
+};
 let sending=false;
 function openForm(pos,exit=false){
  if(sending)return;
- leaving=exit;$('request').reset();$('title').textContent=exit?'Ajukan keluar':'Gabung tim OBT';
+ resetGroup();leaving=exit;$('request').reset();$('title').textContent=exit?'Ajukan keluar':'Gabung tim OBT';
  const empty=!exit&&!openings.length;
  $('fields').hidden=empty;$('join').hidden=exit;$('leave').hidden=!exit;
  $('commitment').required=$('wa').required=$('consent').required=$('position').required=!exit;
@@ -479,10 +509,15 @@ $('request').onsubmit=async e=>{
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),35000);
  try{
   const res=await fetch(apiURL,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,syarat:$('commitment').checked?'OBT-2027-02-v1':'',setuju:$('consent').checked?'ya':''})});
-  const {code}=await res.json();
+  const {code,groupUrl}=await res.json();
+  if(!res.ok)throw Error();
   if(code==='received'){
-   $('request').reset();$('fields').hidden=true;$('send').hidden=true;$('closeForm').textContent='Selesai';$('title').textContent='Menunggu persetujuan';
+   $('request').reset();$('fields').hidden=true;$('send').hidden=true;$('closeForm').textContent='Selesai';$('title').textContent='Pendaftaran berhasil';
    feedback.className='ok';feedback.textContent='Pengajuan untuk '+tim+' — '+peran+' sudah tercatat. Nama akan muncul setelah koordinator menyetujui pendaftaran.';
+   if(typeof groupUrl==='string'&&/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+(?:\?[A-Za-z0-9_=&%-]+)?$/.test(groupUrl)){
+    $('joinGroup').href=groupUrl;$('invitation').hidden=false;$('joinGroup').focus()
+   }else feedback.textContent+=' Hubungi koordinator untuk mendapatkan tautan grup WhatsApp.';
+   $('modal').scrollTop=0;
   }else if(code==='full'){feedback.textContent='Posisi ini sudah terisi. Tutup formulir lalu pilih posisi lain.';refresh()}
   else if(code==='terms')feedback.textContent='Baca dan setujui syarat terbaru. Muat ulang halaman jika syarat belum muncul.';
   else if(code==='invalid')feedback.textContent='Periksa nama, nomor WhatsApp, dan persetujuan.';
