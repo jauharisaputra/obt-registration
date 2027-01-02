@@ -31,7 +31,7 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 #chart g[role="button"]:is(:hover,:focus) rect{stroke:#8f4c00;stroke-width:3}
 #switchView{display:none}#fileStatus:not(:empty){font-size:14px;margin-bottom:14px}
 @media(max-width:760px){.tools h1{display:none}.tools .bar{width:100%}.tools button{flex:auto;font-size:13px;padding:11px 4px}.tools{padding:12px 0}#switchView{display:flex}#chart{border-radius:14px}}
-@media print{@page{size:landscape;margin:6mm}header,.tools,footer,#fileStatus,details,#chart g[role="button"]{display:none}#chart{box-shadow:none}#chart>svg{max-height:95vh}main{width:100%}}
+@media print{@page{size:landscape;margin:6mm}header,.tools,footer,#standbyBar,#fileStatus,details,#chart g[role="button"]{display:none}#chart{box-shadow:none}#chart>svg{max-height:95vh}main{width:100%}}
 #fileStatus:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:10px;background:white;border-radius:10px}
 #fileStatus a{padding:8px 0;font-weight:600}#fileStatus button{padding:8px 12px}
 #modal{width:min(590px,96%);padding:clamp(15px,4vw,26px)}
@@ -50,6 +50,12 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 #invitation a{display:block;background:#076650;color:white;border-radius:10px;text-align:center;text-decoration:none;font-weight:700;padding:13px 8px}
 #invitation button{width:100%;margin-top:8px}
 #inviteText{font-size:14px;margin-top:10px}
+#standbyBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #cbd6e3;border-radius:15px;margin-top:16px;padding:16px}
+#standbyBar p{font-size:14px;color:#435974;margin-top:4px}
+#reserveInfo{padding:14px;border-radius:12px;background:#fff6db;color:#60410a;line-height:1.55}
+#bench article{border-left:4px solid #b87e1a}
+#bench select{max-width:100%;min-width:0;width:100%;font-size:15px}
+#bench .controls{max-width:100%}
 </style>
 <header><nav><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 10V14M8 8V16M16 8V16M19 10V14"/></svg>Oral Bible Translation</div>
 <div class="bar"><button class="print" aria-label="Cetak bagan" onclick="print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 9V3H18V9M6 17H2V9H22V17H18M6 14H18V22H6Z"/></svg><span>Cetak</span></button><button class="primary" onclick="openForm()">+ Gabung tim</button></div></nav></header>
@@ -62,20 +68,22 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 <div id="fileStatus" role="status"></div>
 <div id="stats" hidden></div>
 <div id="chart"></div>
+<div id="standbyBar"><div><strong>Peserta cadangan</strong><p>Mulai bekerja hanya setelah anggota aktif keluar dan koordinator menunjuk pengganti.</p></div><button class="primary" id="reserveBtn" disabled>Daftar cadangan</button></div>
 <footer><span id="sync" role="status">Memuat bagan…</span><div class="bar"><button onclick="refresh()">↻ Perbarui</button><button onclick="openForm(null,true)">Ajukan keluar</button><button id="admin">Koordinator</button></div></footer>
 <details><summary>Panduan peran dan pengelolaan</summary><p>Exegete mendampingi penerjemah dalam memahami teks. MTT (Mother Tongue Translator) menerjemahkan ke bahasa ibu. Back Translator menerjemahkan kembali hasil terjemahan untuk diperiksa.</p><p>Gunakan panel Koordinator untuk menyetujui atau menolak pendaftaran dan mengeluarkan anggota. Untuk perubahan struktur, koordinator dapat <a id="manage" target="_blank" rel="noopener">mengelola bagan</a>. Isi nama untuk menempati posisi atau kosongkan nama dan keterangan jika anggota keluar. Tambahkan baris untuk posisi baru. Nama yang sama dihitung satu orang. Seluruh isi sumber data bersifat publik.</p></details></main>
 <dialog id="modal" aria-labelledby="title"><form id="request">
 <h3 id="title"></h3><div id="fields"><label>Nama lengkap<input required maxlength="80" minlength="2" id="person" autocomplete="name"></label>
 <div id="join"><label>Nomor WhatsApp<input type="tel" id="wa" placeholder="08… atau +628…" autocomplete="tel" maxlength="22"></label>
 <label>Posisi yang diminati<select id="position"></select></label>
+<p id="reserveInfo" hidden></p>
 <input id="website" type="text" hidden tabindex="-1" autocomplete="off">
 <div class="terms" aria-labelledby="termsTitle">
 <h4 id="termsTitle">Syarat dan komitmen anggota</h4>
 <p>Proyek Oral Bible Translation (OBT) Bahasa Melayu Sambas</p>
 <ol>
 <li><strong>Pelatihan penuh.</strong> Bersedia mengikuti seluruh rangkaian pelatihan selama satu bulan penuh, 1–28 Februari 2027.</li>
-<li><strong>Kontrak satu tahun.</strong> Bersedia menjalani kontrak awal selama satu tahun. Setelah kontrak berakhir, kedua pihak dapat menyepakati perpanjangan.</li>
-<li><strong>Jam kerja.</strong> Bekerja Senin–Jumat, pukul 09.00–17.00 WIB. Hadir tepat waktu dan segera memberi tahu koordinator jika berhalangan.</li>
+<li id="contract"><strong>Kontrak satu tahun.</strong> Bersedia menjalani kontrak awal selama satu tahun. Setelah kontrak berakhir, kedua pihak dapat menyepakati perpanjangan.</li>
+<li id="hours"><strong>Jam kerja.</strong> Bekerja Senin–Jumat, pukul 09.00–17.00 WIB. Hadir tepat waktu dan segera memberi tahu koordinator jika berhalangan.</li>
 <li><strong>Kerja sama tim.</strong> Mengikuti ritme kerja, pembagian tugas, dan prioritas tim. Berkoordinasi saat menerjemahkan, merekam, memeriksa, dan merevisi hasil kerja sesuai peran.</li>
 <li><strong>Kekompakan dan solidaritas.</strong> Saling membantu, menghargai pendapat, menerima masukan, dan menyelesaikan perbedaan melalui diskusi.</li>
 <li><strong>Profesionalisme dan mutu.</strong> Menuntaskan tugas sesuai tenggat, melaporkan kemajuan dan kendala, serta menjaga ketepatan makna dan kewajaran bahasa Melayu Sambas.</li>
@@ -84,7 +92,7 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
 </ol>
 <p>Pendaftaran ini menyatakan kesediaan awal. Penandatanganan kontrak dilakukan secara terpisah.</p>
 </div>
-<label class="consent"><input id="commitment" type="checkbox">Saya telah membaca dan menyetujui seluruh syarat, termasuk pelatihan penuh pada Februari 2027 dan komitmen kontrak awal satu tahun.</label>
+<label class="consent"><input id="commitment" type="checkbox"><span id="commitLabel">Saya telah membaca dan menyetujui seluruh syarat, termasuk pelatihan penuh pada Februari 2027 dan komitmen kontrak awal satu tahun.</span></label>
 <label class="consent"><input id="consent" type="checkbox">Saya setuju nama dan peran ditampilkan di bagan bila disetujui. Koordinator dapat menghubungi saya melalui WhatsApp untuk pendaftaran dan koordinasi tim. Nomor saya tidak ditampilkan di bagan publik.</label></div>
 <p id="leave">Pilih kontak koordinator di WhatsApp untuk menyampaikan permintaan keluar. Koordinator akan memeriksa permintaan dan memperbarui bagan.</p></div>
 <p role="status" id="feedback"></p>
@@ -108,6 +116,7 @@ body{background:#f1f5fa;color:#102f52}main,nav{width:min(1100px,94%)}
   <button id="changeCode" type="button">Ganti Kode Akses</button>
   <div class="bar"><span>Sesi berlaku 20 menit</span><button id="reloadAdmin">↻ Muat ulang</button></div>
   <h4 id="waiting"></h4><div id="requests"></div>
+  <h4 id="benchTitle"></h4><div id="bench"></div>
   <h4 id="active"></h4><div id="roster"></div>
  </div>
 </dialog>
@@ -135,6 +144,8 @@ let openings=[],leaving=false,last='',busy=false;
 function el(tag,cls='',value=''){
  const node=document.createElement(tag);node.className=cls;node.textContent=value;return node
 }
+const standbyPos=JSON.stringify(['Cadangan','Peserta cadangan']);
+let reserves=[];
 let chartRows=[],compact=true,exporting=false;
 const mobileView=matchMedia('(max-width:760px)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -300,7 +311,31 @@ function figure(mobile=false,interactive=false){
    txt(x+90,y+47,label,21,navy);txt(x+sw-42,y+51,n,34,color,700,'end')
   }
  });
- const H=Math.ceil(y+sh+(mobile?16:30));
+ y+=sh+18;
+ const boxWidth=W-pad*2,cardGap=12,columns=mobile?1:2;
+ const slot=(boxWidth-cardGap*(columns+1))/columns;
+ const startY=y,blockStart=svg.length;
+ txt(pad+18,y+31,'PESERTA CADANGAN ('+reserves.length+')',mobile?17:21,'#65430d');
+ y+=42;
+ for(const l of linesOf('Belum bertugas. Mulai bekerja setelah anggota aktif keluar dan koordinator menunjuk pengganti.',boxWidth-40,mobile?15:18,400)){
+  txt(pad+18,y+(mobile?15:18),l,mobile?15:18,'#5c513c',400);y+=mobile?20:23
+ }
+ y+=12;
+ for(let i=0;i<reserves.length;i+=columns){
+  const font=mobile?19:23;
+  const batch=reserves.slice(i,i+columns).map(a=>linesOf(a[2],slot-36,font,700));
+  const height=46+Math.max(...batch.map(a=>a.length))*(font+4);
+  batch.forEach((lines,j)=>{
+   const x=pad+cardGap+j*(slot+cardGap);
+   rect(x,y,slot,height,12,white,'#e7d6b7');
+   txt(x+16,y+23,'Cadangan '+(i+j+1),mobile?15:17,'#915a0b');
+   lines.forEach((l,k)=>txt(x+16,y+34+font+k*(font+4),l,font,navy))
+  });
+  y+=height+12
+ }
+ const content=svg.slice(blockStart);svg=svg.slice(0,blockStart);
+ rect(pad,startY,boxWidth,y-startY,16,'#fff8e8','#e3c783',1.5);svg+=content;
+ const H=Math.ceil(y+(mobile?16:30));
  return {W,H,xml:'<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" font-family="Arial,sans-serif" aria-label="Skema Tim OBT Melayu Sambas">'+defs+'<rect width="100%" height="100%" fill="url(#ground)"/>'+svg+'</svg>'}
 }
 window.addEventListener('beforeprint',()=>{if(last)$('chart').innerHTML=figure().xml});
@@ -316,12 +351,17 @@ function renderChart(){
 }
 function draw(data){
  resetFiles();
- chartRows=data.filter(r=>r[0]&&r[1]);
+ reserves=data.filter(r=>r[0]==='Cadangan'&&r[2]);
+ chartRows=data.filter(r=>r[0]&&r[1]&&r[0]!=='Cadangan');
+ $('reserveBtn').disabled=false;
  openings=chartRows.filter(r=>!r[2]).map(r=>JSON.stringify(r.slice(0,2)));
  const count=new Set(chartRows.filter(r=>r[2]).map(r=>r[2].toLowerCase().replace(/\s+/g,' '))).size;
  $('stats').replaceChildren(...[count,count+openings.length,openings.length].map(n=>el('b','',n)));
  renderChart();enableExport(true);
- if(!last&&location.hash==='#daftar'&&!document.querySelector('dialog[open]'))openForm()
+ if(!last&&!document.querySelector('dialog[open]')){
+  if(location.hash==='#cadangan')openForm(standbyPos);
+  else if(location.hash==='#daftar')openForm()
+ }
 }
 $('switchView').onclick=()=>{compact=!compact;renderChart()};
 mobileView.addEventListener('change',()=>{if(last)renderChart()});
@@ -481,16 +521,30 @@ $('copyGroup').onclick=async()=>{
  }
 };
 let sending=false;
+$('reserveBtn').onclick=()=>openForm(standbyPos);
+const standardCommit=$('commitLabel').textContent,standardContract=$('contract').innerHTML;
+function showStatus(){
+ const reserve=$('position').value===standbyPos&&!leaving;
+ $('reserveInfo').hidden=!reserve;
+ $('reserveInfo').textContent='Setelah disetujui, nama Anda masuk daftar cadangan sesuai urutan persetujuan. Penomoran otomatis mulai dari Cadangan 1. Anda belum bekerja selama menunggu. Jika anggota aktif keluar, koordinator akan menghubungi pengganti yang sesuai dan mengonfirmasi kesediaannya.';
+ $('contract').innerHTML=reserve?'<strong>Kontrak setelah penugasan.</strong> Bersedia menjalani kontrak awal satu tahun jika diaktifkan sebagai pengganti. Perpanjangan dapat disepakati setelah kontrak berakhir.':standardContract;
+ $('hours').hidden=reserve;
+ $('commitLabel').textContent=reserve?'Saya memahami status cadangan dan bersedia mengikuti pelatihan Februari 2027. Jika ditunjuk menggantikan anggota yang keluar, saya bersedia bekerja Senin–Jumat pukul 09.00–17.00 WIB dengan kontrak awal satu tahun.':standardCommit;
+ $('commitment').checked=false;
+}
+$('position').onchange=showStatus;
 function openForm(pos,exit=false){
  if(sending)return;
  resetGroup();leaving=exit;$('request').reset();$('title').textContent=exit?'Ajukan keluar':'Gabung tim OBT';
- const empty=!exit&&!openings.length;
- $('fields').hidden=empty;$('join').hidden=exit;$('leave').hidden=!exit;
+
+ $('fields').hidden=false;$('join').hidden=exit;$('leave').hidden=!exit;
  $('commitment').required=$('wa').required=$('consent').required=$('position').required=!exit;
- $('feedback').className='';$('feedback').textContent=empty?'Belum ada posisi kosong. Periksa kembali saat posisi dibuka.':'';
+ $('feedback').className='';$('feedback').textContent='';
  $('position').replaceChildren(...[...new Set(openings)].map(p=>new Option(JSON.parse(p).join(' — '),p)));
+ $('position').add(new Option('Peserta cadangan',standbyPos));
  if(pos)$('position').value=pos;
- $('closeForm').textContent=empty?'Tutup':'Batal';$('send').hidden=empty;
+ showStatus();
+ $('closeForm').textContent='Batal';$('send').hidden=false;
  $('send').textContent=exit?'Buka WhatsApp ↗':'Kirim pendaftaran';
  $('modal').showModal();$('modal').scrollTop=0
 }
@@ -508,17 +562,18 @@ $('request').onsubmit=async e=>{
  sending=true;$('send').disabled=$('closeForm').disabled=true;feedback.textContent='Mengirim pendaftaran…';
  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),35000);
  try{
-  const res=await fetch(apiURL,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,syarat:$('commitment').checked?'OBT-2027-02-v1':'',setuju:$('consent').checked?'ya':''})});
+  const res=await fetch(apiURL,{method:'POST',credentials:'omit',signal:ctl.signal,body:new URLSearchParams({action:'daftar',nama,wa,tim,peran,website:$('website').value,syarat:$('commitment').checked?(tim==='Cadangan'?'OBT-CAD-2027-v1':'OBT-2027-02-v1'):'',setuju:$('consent').checked?'ya':''})});
   const {code,groupUrl}=await res.json();
   if(!res.ok)throw Error();
   if(code==='received'){
    $('request').reset();$('fields').hidden=true;$('send').hidden=true;$('closeForm').textContent='Selesai';$('title').textContent='Pendaftaran berhasil';
-   feedback.className='ok';feedback.textContent='Pengajuan untuk '+tim+' — '+peran+' sudah tercatat. Nama akan muncul setelah koordinator menyetujui pendaftaran.';
+   feedback.className='ok';feedback.textContent=tim==='Cadangan'?'Pengajuan cadangan tercatat. Setelah disetujui, nama Anda masuk daftar cadangan. Tunggu penugasan koordinator sebelum mulai bekerja.':'Pengajuan untuk '+tim+' — '+peran+' sudah tercatat. Nama akan muncul setelah koordinator menyetujui pendaftaran.';
    if(typeof groupUrl==='string'&&/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]+(?:\?[A-Za-z0-9_=&%-]+)?$/.test(groupUrl)){
     $('joinGroup').href=groupUrl;$('invitation').hidden=false;$('joinGroup').focus()
    }else feedback.textContent+=' Hubungi koordinator untuk mendapatkan tautan grup WhatsApp.';
    $('modal').scrollTop=0;
-  }else if(code==='full'){feedback.textContent='Posisi ini sudah terisi. Tutup formulir lalu pilih posisi lain.';refresh()}
+  }else if(code==='duplicate'){feedback.textContent='Nama atau nomor ini sudah terdaftar. Hubungi koordinator untuk memperbarui data.'}
+  else if(code==='full'){feedback.textContent='Posisi ini sudah terisi. Tutup formulir lalu pilih posisi lain.';refresh()}
   else if(code==='terms')feedback.textContent='Baca dan setujui syarat terbaru. Muat ulang halaman jika syarat belum muncul.';
   else if(code==='invalid')feedback.textContent='Periksa nama, nomor WhatsApp, dan persetujuan.';
   else if(code==='limit')feedback.textContent='Antrean penuh. Hubungi koordinator.';
@@ -589,7 +644,7 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
  const clear=()=>{
   resetCode();
   login.reset();dash.hidden=true;login.hidden=false;
-  $('signout').textContent='Tutup';$('requests').replaceChildren();$('roster').replaceChildren();
+  $('signout').textContent='Tutup';$('requests').replaceChildren();$('roster').replaceChildren();$('bench').replaceChildren();$('benchTitle').textContent='';
   $('yes').onclick=null;$('info').textContent='';notice.textContent='';
   if(confirmBox.open)confirmBox.close();
  };
@@ -662,7 +717,7 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
   finally{if(turn===seq){toggle(false);if(!token)$('pass').focus();else if(direct)openChange()}}
  }
  function actionButton(parent,label,info,action,params){
-  const b=el('button',action==='approve'?'primary':'danger',label);
+  const b=el('button',['approve','promote'].includes(action)?'primary':'danger',label);
   b.onclick=()=>{
    $('decisionTitle').textContent=label+'?';$('info').textContent=info;
    $('yes').textContent=label;$('yes').className=b.className;
@@ -701,17 +756,40 @@ const apiURL='https://script.google.com/macros/s/AKfycbwd_cGOK4Ly7lTKtsMXUtixSBv
   }
   parent.before(line)
  }
- function drawAdmin({pending,members,phones={}}){
-  $('requests').replaceChildren();$('roster').replaceChildren();
+ function drawAdmin({pending,members,phones={},reserves=[],vacancies=[]}){
+  $('requests').replaceChildren();$('roster').replaceChildren();$('bench').replaceChildren();$('benchTitle').textContent='';
   $('waiting').textContent='Menunggu persetujuan ('+pending.length+')';
   if(!pending.length)$('requests').textContent='Belum ada pendaftaran baru.';
   for(const [id,time,name,wa,team,role,,,agreement] of pending){
-   const pos=team+' · '+role,c=card('requests',name,pos+' • '+time);
+   const pos=team==='Cadangan'?'Peserta cadangan':team+' · '+role,c=card('requests',name,pos+' • '+time);
    contactLine(c,wa);
-   c.before(el('div','role',agreement==='OBT-2027-02-v1'?'Syarat Februari 2027 disetujui':'Persetujuan syarat terbaru belum tercatat.'));
+   c.before(el('div','role',agreement==='OBT-CAD-2027-v1'?'Syarat cadangan disetujui':agreement==='OBT-2027-02-v1'?'Syarat Februari 2027 disetujui':'Persetujuan syarat terbaru belum tercatat.'));
    actionButton(c,'Setujui',name+' akan tampil di bagan sebagai '+pos+'. Nomor WhatsApp tetap privat.','approve',{id});
    actionButton(c,'Tolak','Tolak pengajuan '+name+' untuk '+pos+'? Bagan tetap sama.','reject',{id})
   }
+  $('benchTitle').textContent='Peserta cadangan ('+reserves.length+')';
+  if(!reserves.length)$('bench').textContent='Belum ada peserta cadangan yang disetujui.';
+  reserves.forEach((row,i)=>{
+   const name=row[3],c=card('bench',name,'Cadangan '+(i+1)+' · Belum bertugas');
+   contactLine(c,phones[row[0]],[row]);
+   if(vacancies.length){
+    const select=el('select');select.setAttribute('aria-label','Posisi pengganti untuk '+name);
+    select.add(new Option('Pilih posisi yang ditinggalkan',''));
+    vacancies.forEach((v,k)=>select.add(new Option(v[1]+' · '+v[2]+' · Pengganti '+(k+1),String(k))));
+    const activate=el('button','primary','Aktifkan sebagai pengganti');
+    activate.hidden=true;select.onchange=()=>activate.hidden=select.value==='';
+    activate.onclick=()=>{
+     const target=vacancies[select.value];if(!target)return;
+     $('decisionTitle').textContent='Aktifkan sebagai pengganti?';
+     $('info').textContent='Pastikan '+name+' sudah menyatakan kesediaan untuk bertugas di '+target[1]+' sebagai '+target[2]+'. Namanya akan berpindah dari cadangan ke anggota aktif.';
+     $('yes').textContent='Aktifkan';$('yes').className='primary';
+     $('yes').onclick=()=>{confirmBox.close();run('promote',{selection:JSON.stringify({row,target})})};
+     confirmBox.showModal()
+    };
+    c.append(select,activate)
+   }else c.before(el('div','role','Belum ada posisi pengganti akibat anggota keluar.'));
+   actionButton(c,'Hapus dari cadangan','Keluarkan '+name+' dari daftar cadangan? Posisi aktif tetap sama.','remove',{selection:JSON.stringify([row])})
+  });
   const grouped=new Map();
   for(const a of members){
    const key=a[3].trim().toLowerCase().replace(/\s+/g,' ');
